@@ -1,4 +1,5 @@
 ---
+// 修改记录：新增造物志官网返回链接，版权符号统一为纯 &copy;
 import { SITE } from '../config';
 
 const year = new Date().getFullYear();
@@ -15,7 +16,7 @@ if (footer.showHosted) poweredParts.push({ label: footer.hostedLabel, href: foot
 <footer class="footer">
   <div class="footer-inner">
     <p>
-      © {yearDisplay} <a href="/">{SITE.author.name}</a>
+      &copy; {yearDisplay} <a href="/">{SITE.author.name}</a>
       {poweredParts.length > 0 && (
         <>
           {' · '}
@@ -39,6 +40,9 @@ if (footer.showHosted) poweredParts.push({ label: footer.hostedLabel, href: foot
         ))}
       </p>
     )}
+    <p class="footer-sub">
+      <a href="https://works.mini-max.top/" target="_blank" rel="noopener noreferrer">造物志 · Amos Foundry</a>
+    </p>
   </div>
 </footer>
 
