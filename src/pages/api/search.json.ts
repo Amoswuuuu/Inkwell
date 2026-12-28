@@ -1,6 +1,7 @@
+import type { APIContext } from 'astro';
 import { getCollection } from 'astro:content';
 import { SITE } from '../../config';
-import { normalizeCats, normalizeTags } from '../../utils/posts';
+import { isPublic, postHref, encodedSlug, normalizeCats, normalizeTags } from '../../utils/posts';
 
 /**
  * Inkwell Search API
@@ -16,14 +17,13 @@ import { normalizeCats, normalizeTags } from '../../utils/posts';
  *   { version, schema, q, category, tag, total, returned, posts[] }
  *   Each post: { slug, title, description, date, categories, tags, cover, readingTime, aiSummary, url, apiUrl, matchType }
  */
-export async function GET({ url }) {
+export async function GET({ url }: APIContext) {
   const query = url.searchParams.get('q')?.toLowerCase() ?? '';
   const category = url.searchParams.get('category')?.toLowerCase() ?? null;
   const tag = url.searchParams.get('tag')?.toLowerCase() ?? null;
   const limit = Math.min(50, parseInt(url.searchParams.get('limit') ?? '10', 10));
 
-  const allPosts = (await getCollection('posts'))
-    .filter(p => !p.data.draft && p.data.published !== false)
+  const allPosts = (await getCollection('posts', isPublic))
     .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
   const siteUrl = (SITE.url || '').replace(/\/$/, '');
@@ -61,8 +61,8 @@ export async function GET({ url }) {
     cover: post.data.cover || null,
     readingTime: Math.max(1, Math.round(((post.body ?? '').length) / 400)),
     aiSummary: post.data.ai_summary ?? [],
-    url: `${siteUrl}/posts/${post.data.abbrlink || post.id}/`,
-    apiUrl: `${siteUrl}/api/posts/${post.data.abbrlink || post.id}.json`,
+    url: siteUrl + postHref(post.data.abbrlink || post.id),
+    apiUrl: `${siteUrl}/api/posts/${encodedSlug(post.data.abbrlink || post.id)}.json`,
     matchType: query ? 'search' : (category ? 'category' : (tag ? 'tag' : 'all')),
   }));
 

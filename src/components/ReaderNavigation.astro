@@ -1,0 +1,61 @@
+---
+import { normalizeCats, postHref, type Post } from '../utils/posts';
+import { coverFor, dateKey, imageSet, imageSize, imageUrl } from '../utils/reader';
+
+interface Props {
+  prevPost?: Post;
+  nextPost?: Post;
+  relatedPosts: Post[];
+}
+const { prevPost, nextPost, relatedPosts } = Astro.props;
+const hrefFor = (post: Post) => postHref(post.data.abbrlink || post.id);
+---
+
+{relatedPosts.length > 0 && (
+  <section class="related-section" data-pagefind-ignore="all" aria-labelledby="related-title">
+    <h2 class="section-header" id="related-title">相关文章</h2>
+    <div class="related-grid">
+      {relatedPosts.map(post => {
+        const category = normalizeCats(post.data.categories)[0];
+        const published = dateKey(post.data.date);
+        const cover = coverFor(post);
+        const dimensions = cover ? imageSize(cover) : undefined;
+        const sources = cover ? imageSet(cover, [360, 660]) : undefined;
+        return (
+          <a class="related-card" href={hrefFor(post)}>
+            {cover && (
+              <div class="related-img-wrap">
+                <img class="related-img" src={imageUrl(cover, 360)} srcset={sources}
+                  sizes={sources ? '(max-width: 650px) 30vw, (max-width: 970px) 42vw, 240px' : undefined}
+                  width={dimensions?.width} height={dimensions?.height}
+                  alt="" loading="lazy" decoding="async" fetchpriority="low" />
+              </div>
+            )}
+            <div class="related-body">
+              {category && <span class="related-cat">{category}</span>}
+              <span class="related-title">{post.data.title}</span>
+              <time class="related-date" datetime={published}>{published}</time>
+            </div>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+)}
+
+{(prevPost || nextPost) && (
+  <nav class="post-nav" data-pagefind-ignore="all" aria-label="文章翻页">
+    {prevPost && (
+      <a class="post-nav-item prev" rel="prev" href={hrefFor(prevPost)}>
+        <span class="post-nav-label">← 上一篇</span>
+        <span class="post-nav-title">{prevPost.data.title}</span>
+      </a>
+    )}
+    {nextPost && (
+      <a class="post-nav-item next" rel="next" href={hrefFor(nextPost)}>
+        <span class="post-nav-label">下一篇 →</span>
+        <span class="post-nav-title">{nextPost.data.title}</span>
+      </a>
+    )}
+  </nav>
+)}

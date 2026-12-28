@@ -1,0 +1,57 @@
+---
+import { SITE } from '../config';
+
+interface Props {
+  counters: boolean;
+}
+
+const { counters } = Astro.props;
+---
+
+{SITE.stats.umami.enabled && SITE.stats.umami.src && SITE.stats.umami.websiteId && (
+  <script is:inline
+    defer
+    src={SITE.stats.umami.src}
+    data-website-id={SITE.stats.umami.websiteId}
+  ></script>
+)}
+
+{SITE.stats.google?.enabled && SITE.stats.google.id && (
+  <>
+    <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${SITE.stats.google.id}`}></script>
+    <script is:inline define:vars={{ id: SITE.stats.google.id }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', id);
+    </script>
+  </>
+)}
+
+{SITE.stats.baidu?.enabled && SITE.stats.baidu.id && (
+  <script is:inline define:vars={{ id: SITE.stats.baidu.id }}>
+    var _hmt = _hmt || [];
+    (function() {
+      var hm = document.createElement("script");
+      hm.src = "https://hm.baidu.com/hm.js?" + id;
+      var s = document.getElementsByTagName("script")[0];
+      if (s && s.parentNode) {
+        s.parentNode.insertBefore(hm, s);
+      } else {
+        document.head.appendChild(hm);
+      }
+    })();
+  </script>
+)}
+
+{SITE.stats.cloudflare?.enabled && SITE.stats.cloudflare.token && (
+  <script is:inline defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon={JSON.stringify({ token: SITE.stats.cloudflare.token })}></script>
+)}
+
+{SITE.adsense?.enabled && SITE.adsense.clientId && (
+  <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adsense.clientId}`} crossorigin="anonymous"></script>
+)}
+
+{counters && SITE.siteInfo.showBusuanzi && (
+  <script is:inline async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+)}

@@ -1,0 +1,44 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { getCollection, render } from 'astro:content';
+import BlogLayout from '../../layouts/BlogLayout.astro';
+import { isPublic, normalizeCats } from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('posts', isPublic))
+    .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+  // Keep one extra candidate per category so excluding the current post still leaves three.
+  const recent = new Map<string, number[]>();
+  const categories = posts.map(({ data }) => [...new Set(normalizeCats(data.categories).filter(Boolean))]);
+  categories.forEach((names, index) => {
+    for (const name of names) {
+      const indices = recent.get(name) ?? [];
+      if (indices.length < 4) indices.push(index);
+      recent.set(name, indices);
+    }
+  });
+
+  return posts.map((post, index) => {
+    const candidates = new Set(categories[index].flatMap(name => recent.get(name) ?? []));
+    candidates.delete(index);
+    const relatedPosts = [...candidates].sort((a, b) => a - b).slice(0, 3).map(i => posts[i]);
+    return {
+      params: { slug: post.data.abbrlink || post.id },
+      props: {
+        post,
+        prevPost: posts[index - 1],
+        nextPost: posts[index + 1],
+        relatedPosts,
+      },
+    };
+  });
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { Content, headings } = await render(Astro.props.post);
+---
+
+<BlogLayout {...Astro.props} headings={headings}>
+  <Content />
+</BlogLayout>

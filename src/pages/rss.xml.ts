@@ -1,11 +1,11 @@
+import type { APIContext } from 'astro';
 import rss from '@astrojs/rss';
 import { getCollection } from 'astro:content';
 import { SITE } from '../config';
-import { normalizeCats } from '../utils/posts';
+import { isPublic, postHref, normalizeCats } from '../utils/posts';
 
-export async function GET(context) {
-  const allPosts = (await getCollection('posts'))
-    .filter(p => !p.data.draft && p.data.published !== false)
+export async function GET(context: APIContext) {
+  const allPosts = (await getCollection('posts', isPublic))
     .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
   const items = allPosts.map((post) => {
@@ -16,9 +16,9 @@ export async function GET(context) {
       title,
       pubDate: post.data.date,
       description,
-      link: `/posts/${post.data.abbrlink || post.id}/`,
+      link: postHref(post.data.abbrlink || post.id),
       categories: normalizeCats(post.data.categories),
-      author: SITE.author.email,
+      author: SITE.social.email || undefined,
       content: post.body || '',  // raw Markdown body as fallback
     };
   }).filter(item => item.title && item.description);
@@ -26,7 +26,7 @@ export async function GET(context) {
   return rss({
     title: SITE.title,
     description: SITE.description,
-    site: context.site,
+    site: context.site ?? SITE.url,
     items,
     customData: `<language>zh-cn</language>`,
   });

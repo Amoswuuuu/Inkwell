@@ -6,18 +6,21 @@ site:
   startDate: '2024-01-01'
   timezone: Asia/Shanghai
   heroImage: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/006.jpg
-  postsPerPage: 20
+  alternateHeroImage: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/007.jpg
+  postsPerPage: 10
+  # 升级时如需保留旧 /page/N/ 分页边界，在此填写原来的每页篇数。
+  # legacyPageSize: 20
   travellings: https://www.travellings.cn/go
 
 # 静态资源CDN（可选，用于加速图片等资源）
 # cdn: https://cdn.example.com
 
 author:
-  name: Author Name
+  name: Inkwell
   bio: |
-    Technology · Design · Life
-    Write something interesting here
-  avatar: https://api.dicebear.com/7.x/notionists/svg?seed=Felix
+    Astro 开源博客主题
+    使用指南与排版示例
+  avatar: /logo.svg
   language: zh-CN
 
 # 头像配置
@@ -25,7 +28,7 @@ avatar:
   # 头像形状：circle（圆形）| square（方形）| rounded（圆角方形）
   shape: circle
   # 头像尺寸（px），用于侧边栏 ProfileWidget
-  size: 80
+  size: 64
   # 头像边框：none | ring（光晕环）
   border: ring
 
@@ -49,17 +52,30 @@ stats:
     src: ''
     # 在 Umami 中创建网站后获得的 Website ID
     websiteId: ''
+  google:
+    enabled: false
+    id: ''
+  baidu:
+    enabled: false
+    id: ''
+  cloudflare:
+    enabled: false
+    token: ''
+
+adsense:
+  enabled: false
+  clientId: ''
 
 social:
-  github: your_github
+  github: ''
   twitter: ""
-  email: hello@example.com
+  email: ''
 
 giscus:
-  repo: your-github-user/your-repo-name
-  repoId: "your_repo_id"
+  repo: ''
+  repoId: ''
   category: Announcements
-  categoryId: "your_category_id"
+  categoryId: ''
   lang: zh-CN
 
 # 站点信息 Widget 配置（侧边栏）
@@ -68,6 +84,7 @@ siteInfo:
   #   block  — icon + 数字块卡片（2列网格，视觉突出）
   #   text   — 纯文字行（与建站/更新时间风格一致，轻量）
   statStyle: block
+  showBusuanzi: false     # 可选的不蒜子访问量统计
   showRuntime: true       # 已运行时间（动态计算）
   showPostCount: true     # 文章数
   showTagCount: true      # 标签数
@@ -91,6 +108,8 @@ footer:
       href: /rss.xml
     - label: Sitemap
       href: /sitemap-index.xml
+    - label: 造物志 · Amos Foundry
+      href: https://works.mini-max.top/
 
 navLinks:
   - href: /
@@ -99,6 +118,8 @@ navLinks:
     label: 归档
   - href: /categories
     label: 分类
+  - href: /tags
+    label: 标签
   - href: /friends
     label: 友链
   - href: /about
@@ -118,7 +139,7 @@ content:
 # 文章配置
 post:
   # 首页文章列表样式：horizontal（左图右文，默认）| card（上图下文）
-  listStyle: card
+  listStyle: horizontal
   # 是否默认启用数学公式渲染（KaTeX/MathJax）
   math: true
   # 是否默认启用代码高亮

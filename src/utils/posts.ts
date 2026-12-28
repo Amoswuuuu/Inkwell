@@ -11,6 +11,19 @@ import type { CollectionEntry } from 'astro:content';
 
 export type Post = CollectionEntry<'posts'>;
 
+export function isPublic({ data }: Post) {
+  return !data.draft && data.published !== false && !data.private;
+}
+
+export function encodedSlug(slug: string) {
+  return slug.split('/').map(encodeURIComponent).join('/');
+}
+
+export function postHref(slug: string) {
+  return '/posts/' + encodedSlug(slug) + '/';
+}
+
+
 /**
  * 统一分类数据为数组
  */

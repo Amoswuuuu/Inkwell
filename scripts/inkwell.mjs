@@ -13,34 +13,20 @@
  */
 
 import { execFileSync, spawn } from 'child_process';
-import { existsSync, readFileSync, rmSync, readdirSync } from 'fs';
-import { resolve, dirname, join } from 'path';
-import { fileURLToPath } from 'url';
-import yaml from 'js-yaml';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(__dirname, '..');
+import { existsSync, readFileSync, rmSync } from 'fs';
+import { resolve, join, relative, sep, parse } from 'path';
+import { parseArgs } from 'node:util';
+import { ROOT, markdownFiles, publicPost, readSiteConfig, resolvePostsDir } from './post-source.mjs';
 
 const cmd = process.argv[2];
 
-// Resolve pagefind binary: prefer the platform-specific exe via @pagefind/* package,
-// fall back to the .bin shim (works on Linux/macOS).
-function resolvePagefind() {
-  const isWin = process.platform === 'win32';
-
-  // Try @pagefind/windows-x64 or @pagefind/linux-x64 etc.
-  const cpu = process.env.npm_config_arch || process.arch;
-  const platform = isWin ? 'windows' : process.platform === 'darwin' ? 'macos' : 'linux';
-  const candidates = [
-    join(ROOT, 'node_modules', `@pagefind/${platform}-${cpu}`, 'bin', isWin ? 'pagefind_extended.exe' : 'pagefind_extended'),
-    join(ROOT, 'node_modules', `@pagefind/${platform}-${cpu}`, 'bin', isWin ? 'pagefind.exe' : 'pagefind'),
-    join(ROOT, 'node_modules', '.bin', isWin ? 'pagefind.cmd' : 'pagefind'),
-  ];
-  for (const c of candidates) {
-    if (existsSync(c)) return c;
-  }
-  // Last resort: npx pagefind
-  return { useNpx: true };
+// Use only installed CLIs. This also avoids .cmd shims on Windows.
+function runBuildTool(name, args, env) {
+  const folder = join(ROOT, 'node_modules', name);
+  const { bin } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
+  const entry = typeof bin === 'string' ? bin : bin?.[name];
+  if (!entry) throw new Error('Missing local executable for ' + name);
+  run(NODE, [join(folder, entry), ...args], { env });
 }
 
 const COLORS = {
@@ -81,38 +67,28 @@ function spawnInteractive(command, args, opts = {}) {
 
 const COMMANDS = {
   async generate() {
-    // Read config.yml for postsDir and ai.enabled
-    const configPath = join(ROOT, 'config.yml');
-    let postsDir = './src/content/posts';
-    let aiEnabled = false;
-    try {
-      const raw = yaml.load(readFileSync(configPath, 'utf-8'));
-      if (raw?.content?.postsDir) {
-        postsDir = raw.content.postsDir;
-      }
-      aiEnabled = raw?.ai?.enabled === true;
-    } catch (e) {
-      log(`Warning: Could not read config.yml: ${e.message}`, COLORS.yellow);
-    }
+    const { values } = parseArgs({
+      args: process.argv.slice(3),
+      options: {
+        fix: { type: 'boolean' },
+        'skip-ai': { type: 'boolean' },
+        'skip-webhook': { type: 'boolean' },
+      },
+    });
+    const config = readSiteConfig();
+    const postsDir = resolvePostsDir(config);
+    const env = { ...process.env, INKWELL_POSTS_DIR: postsDir };
+    log(`Posts source: ${postsDir}`, COLORS.cyan);
 
-    const args = process.argv.slice(3);
-    const autoFix = args.includes('--fix');
-
-    // Run Markdown Linter first
     log('Running Markdown check…', COLORS.cyan);
-    try {
-      const lintArgs = ['scripts/lint-md.mjs'];
-      if (autoFix) lintArgs.push('--fix');
-      run(NODE, lintArgs);
-    } catch (e) {
-      log(`Markdown check complete with exits: ${e.message}`, COLORS.yellow);
-    }
+    const lintArgs = ['scripts/lint-md.mjs'];
+    if (values.fix) lintArgs.push('--fix');
+    run(NODE, lintArgs, { env });
 
-    // Run AI preprocessing first if enabled
-    if (aiEnabled) {
+    if (!values['skip-ai'] && config.ai?.enabled === true) {
       log('Running AI preprocessing…', COLORS.cyan);
       try {
-        run(NODE, ['scripts/ai-preprocess.mjs']);
+        run(NODE, ['scripts/ai-preprocess.mjs'], { env });
       } catch (e) {
         log(`AI preprocessing failed: ${e.message}`, COLORS.yellow);
         log('Continuing with build…', COLORS.yellow);
@@ -120,29 +96,18 @@ const COMMANDS = {
     }
 
     log('Building site…');
-    log(`Posts source: ${postsDir}`, COLORS.cyan);
-
-    // Inject INKWELL_POSTS_DIR env var so content.config.ts can read it
-    const buildEnv = { ...process.env, INKWELL_POSTS_DIR: postsDir };
-
-    // Run astro build with env var via spawn
-    await spawnInteractive('npx', ['astro', 'build'], { env: buildEnv });
+    runBuildTool('astro', ['build'], env);
     log('Indexing with Pagefind…');
-    const pagefind = resolvePagefind();
-    if (pagefind && pagefind.useNpx) {
-      await spawnInteractive('npx', ['pagefind', '--site', 'dist']);
-    } else {
-      run(pagefind, ['--site', 'dist']);
-    }
+    runBuildTool('pagefind', ['--site', 'dist'], env);
 
-    // Trigger webhooks after successful build
-    try {
-      const raw = yaml.load(readFileSync(configPath, 'utf-8'));
-      if (raw?.webhook?.enabled) {
-        log('Triggering webhooks…', COLORS.cyan);
-        run(NODE, ['scripts/webhook-trigger.mjs', 'deploy']);
+    if (!values['skip-webhook'] && config.webhook?.enabled === true) {
+      log('Triggering webhooks…', COLORS.cyan);
+      try {
+        run(NODE, ['scripts/webhook-trigger.mjs', 'deploy'], { env });
+      } catch (e) {
+        log(`Webhook failed: ${e.message}`, COLORS.yellow);
       }
-    } catch (e) { /* ignore webhook errors */ }
+    }
 
     log('Done! Output → dist/', COLORS.green);
   },
@@ -185,8 +150,6 @@ const COMMANDS = {
     log('Deploying to GitHub Pages…');
     // Push dist/ to gh-pages branch using git
     try {
-      const distPath = resolve(ROOT, 'dist');
-      // Use gh-pages package or direct git subtree push
       run('npx', ['gh-pages', '-d', 'dist', '-m', 'deploy: site update']);
     } catch (e) {
       log(`Deploy failed: ${e.message}`, COLORS.red);
@@ -198,7 +161,7 @@ const COMMANDS = {
 
   async ai() {
     log('Running AI abstract pre-processing…');
-    run(NODE, ['scripts/ai-preprocess.mjs']);
+    run(NODE, ['scripts/ai-preprocess.mjs', ...process.argv.slice(3)]);
     log('AI processing complete.', COLORS.green);
   },
 
@@ -210,85 +173,16 @@ const COMMANDS = {
   },
 
   async export() {
-    try {
-    // Export posts metadata as JSON (useful for AI agents and external tools)
-    const configPath = join(ROOT, 'config.yml');
-    let postsDir = './src/content/posts';
-    try {
-      const raw = yaml.load(readFileSync(configPath, 'utf-8'));
-      if (raw?.content?.postsDir) postsDir = raw.content.postsDir;
-    } catch (e) { /* use default */ }
-
+    const postsDir = resolvePostsDir(readSiteConfig());
     log(`Exporting posts metadata from ${postsDir}…`, COLORS.cyan);
+    const files = markdownFiles(postsDir, { mdx: false });
 
-    // Read posts directly from the source directory
-    const postsPath = resolve(ROOT, postsDir);
-    if (!existsSync(postsPath)) {
-      log(`Posts directory not found: ${postsPath}`, COLORS.red);
-      process.exit(1);
-    }
-
-    // Get all markdown files recursively
-    function getMdFiles(dir, base = '') {
-      const entries = readdirSync(dir, { withFileTypes: true });
-      const files = [];
-      for (const entry of entries) {
-        const full = join(dir, entry.name);
-        const rel = base ? `${base}/${entry.name}` : entry.name;
-        if (entry.isDirectory()) {
-          if (!entry.name.startsWith('_')) files.push(...getMdFiles(full, rel));
-        } else if (entry.name.endsWith('.md') && !entry.name.startsWith('_')) {
-          files.push(rel);
-        }
-      }
-      return files;
-    }
-    const files = getMdFiles(postsPath);
-    const pathParse = (await import('path')).default.parse;
-
-    // Simple front-matter parser (YAML between --- markers)
-    function parseFrontMatter(raw) {
-      const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
-      if (!match) return { attributes: {}, body: raw };
-      const yamlStr = match[1];
-      const body = match[2];
-      // Simple YAML parsing for known fields
-      const attrs = {};
-      const lines = yamlStr.split('\n');
-      let currentKey = null;
-      let inList = false;
-      for (const line of lines) {
-        const keyMatch = line.match(/^(\w+):/);
-        if (keyMatch) {
-          currentKey = keyMatch[1];
-          const val = line.slice(currentKey.length + 1).trim();
-          if (val) {
-            if (val.startsWith('[') || val === 'true' || val === 'false') {
-              try { attrs[currentKey] = JSON.parse(val.replace(/'/g, '"')); } catch { attrs[currentKey] = val; }
-            } else {
-              attrs[currentKey] = val.replace(/^['"]|['"]$/g, '');
-            }
-          } else {
-            attrs[currentKey] = null;
-          }
-          inList = false;
-        } else if (line.match(/^\s+-\s+/)) {
-          if (!attrs[currentKey]) attrs[currentKey] = [];
-          if (Array.isArray(attrs[currentKey])) {
-            const item = line.replace(/^\s+-\s+/, '').trim().replace(/^['"]|['"]$/g, '');
-            attrs[currentKey].push(item);
-          }
-          inList = true;
-        }
-      }
-      return { attributes: attrs, body };
-    }
-
-    const posts = files.map(file => {
-      const fullPath = join(postsPath, file);
-      const raw = readFileSync(fullPath, 'utf-8');
-      const parsed = parseFrontMatter(raw);
-      const { base } = pathParse(file);
+    const posts = Array.from(files).flatMap(fullPath => {
+      const raw = readFileSync(fullPath, 'utf8');
+      const parsed = publicPost(raw);
+      if (!parsed) return [];
+      const file = relative(postsDir, fullPath).split(sep).join('/');
+      const { base } = parse(file);
       const id = base.replace(/\.md$/, '');
       const dateMatch = parsed.attributes?.date instanceof Date
         ? parsed.attributes.date
@@ -337,36 +231,15 @@ const COMMANDS = {
       console.log(JSON.stringify({ version: '1.0', total: posts.length, posts }, null, 2));
     }
     log(`Exported ${posts.length} posts.`, COLORS.green);
-    } catch (err) {
-      console.error('Export error:', err);
-    }
   },
 
   async status() {
-    // Quick status check
-    const distPath = resolve(ROOT, 'dist');
-    const configPath = join(ROOT, 'config.yml');
-    const distExists = existsSync(distPath);
-    let postsDir = './src/content/posts';
+    const distExists = existsSync(resolve(ROOT, 'dist'));
+    const postsDir = resolvePostsDir(readSiteConfig());
     let postCount = 0;
-    try {
-      const raw = yaml.load(readFileSync(configPath, 'utf-8'));
-      if (raw?.content?.postsDir) postsDir = raw.content.postsDir;
-      const postsPath = resolve(ROOT, postsDir);
-      if (existsSync(postsPath)) {
-        const getFiles = (dir) => {
-          const entries = readdirSync(dir, { withFileTypes: true });
-          let count = 0;
-          for (const entry of entries) {
-            if (entry.name.startsWith('_')) continue;
-            if (entry.isDirectory()) count += getFiles(join(dir, entry.name));
-            else if (entry.name.endsWith('.md')) count++;
-          }
-          return count;
-        };
-        postCount = getFiles(postsPath);
-      }
-    } catch (e) { /* ignore */ }
+    for (const file of markdownFiles(postsDir, { mdx: false })) {
+      if (publicPost(readFileSync(file, 'utf8'))) postCount++;
+    }
 
     console.log(`
 ${COLORS.bold}${COLORS.cyan}Inkwell Status${COLORS.reset}
@@ -388,7 +261,7 @@ ${COLORS.bold}Usage:${COLORS.reset}
   inkwell <command> [options]
 
 ${COLORS.bold}Commands:${COLORS.reset}
-  ${COLORS.green}generate/g${COLORS.reset}  Build site + Pagefind index
+  ${COLORS.green}generate/g${COLORS.reset}  Build site + Pagefind index [--skip-ai] [--skip-webhook]
   ${COLORS.green}build/b${COLORS.reset}    Alias for generate
   ${COLORS.green}server/s${COLORS.reset}    Start dev server (hot-reload)
   ${COLORS.green}preview/p${COLORS.reset}   Serve dist/ with search support

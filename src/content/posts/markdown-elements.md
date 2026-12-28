@@ -1,6 +1,7 @@
 ---
 title: Markdown 排版与特性测试
 date: 2024-05-20
+cover: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/007.jpg
 categories:
   - 测试
 tags:
@@ -34,7 +35,12 @@ published: true
 
 1. 准备代码。
 2. 配置好 `config.yml` 文件。
-3. `git push` 到云端，即可喝杯咖啡等待发布自动化完成。
+3. 运行 `npm run build`，本地预览生成的页面。
+
+### 任务清单
+
+- [x] 核对文章标题和日期
+- [ ] 阅读 [[hello-inkwell|主题入门]]，试一试代码换行与复制
 
 ## 表格
 
@@ -44,9 +50,34 @@ published: true
 | --- | --- | --- |
 | Node.js | >= 22.12.0 | Astro 6.x 要求的运行环境 |
 | Astro | 6.x | 驱动整个网站的底层框架 |
-| Pagefind | 1.x | 实现毫无服务器压力的前端全文检索组件 |
+| Pagefind | 1.x | 构建可供静态站点使用的全文索引 |
 
 ## 提示与注意
+
+> [!TIP] 章节链接
+> 把鼠标移到小标题上，可以复制指向这一节的链接。也可以从搜索框直接跳到对应段落。
+
+> [!NOTE]- 展开阅读批注
+> 输入两对等号可以为文本加上==高亮==，也可以插入脚注。[^notes]
+
+## 数学与图表
+
+比较正方形与圆的面积时，半径为 $r$ 的圆面积是 $\pi r^2$。把它放进边长为 $2r$ 的正方形中，可得
+
+$$
+\frac{S_{\text{circle}}}{S_{\text{square}}}
+=\frac{\pi r^2}{(2r)^2}=\frac{\pi}{4}
+$$
+
+```mermaid
+flowchart LR
+  A[写作] --> B[本地预览]
+  B --> C{检查通过}
+  C -->|是| D[发布]
+  C -->|否| A
+```
+
+[^notes]: 阅读时，点击脚注序号可以定位到相应注释。
 
 这里是标准的分割线：
 

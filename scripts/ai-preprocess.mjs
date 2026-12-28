@@ -10,7 +10,7 @@
  * 使用：
  *   node scripts/ai-preprocess.mjs              # 只处理没有摘要的博文（默认）
  *   node scripts/ai-preprocess.mjs --force      # 强制重新生成所有博文
- *   node scripts/ai-preprocess.mjs --dry-run    # 只预览，不写入
+ *   node scripts/ai-preprocess.mjs --dry-run    # 只列出符合条件的站点文章，不调用 AI 或写入
  * 
  * 配置：
  *   config.yml 中的 ai 部分配置 provider 和参数
@@ -20,29 +20,14 @@
 import fs from 'fs';
 import path from 'path';
 import yaml from 'js-yaml';
-import { fileURLToPath } from 'url';
-import { createProvider } from './ai/providers/index.js';
+import { parseArgs } from 'node:util';
+import { ROOT, markdownFiles, publicPost, readSiteConfig, resolvePostsDir } from './post-source.mjs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ENV_PATH = path.resolve(__dirname, '../.env');
-const CONFIG_PATH = path.resolve(__dirname, '../config.yml');
-
-// ── CLI 参数解析 ──────────────────────────────────
-const args = process.argv.slice(2);
-const DRY_RUN = args.includes('--dry-run');
-const FORCE = args.includes('--force');  // 强制重新生成（即使已有摘要）
-
-// ── 从 config.yml 读取 postsDir ──────────────────────────────────
-function resolvePostsDir() {
-  try {
-    const config = yaml.load(fs.readFileSync(CONFIG_PATH, 'utf-8'));
-    const raw = config?.content?.postsDir;
-    if (typeof raw === 'string' && raw.trim()) return path.resolve(__dirname, '..', raw.trim());
-  } catch {/* fallback */}
-  return path.resolve(__dirname, '../src/content/posts');
-}
-const POSTS_DIR = resolvePostsDir();
+const { values } = parseArgs({
+  options: { 'dry-run': { type: 'boolean' }, force: { type: 'boolean' } },
+});
+const DRY_RUN = values['dry-run'];
+const FORCE = values.force;
 
 // ── 加载 .env 文件 ──────────────────────────────────
 function loadEnvFile(filePath) {
@@ -65,32 +50,6 @@ function loadEnvFile(filePath) {
   }
 }
 
-// ── 加载配置 ──────────────────────────────────
-function loadConfig() {
-  const config = yaml.load(fs.readFileSync(CONFIG_PATH, 'utf-8'));
-  if (!config || typeof config !== 'object' || !config.ai) {
-    throw new Error('Invalid config.yml: missing ai section.');
-  }
-  
-  // 兼容旧版配置（ai-abstract）
-  if (!config.ai && config['ai-abstract']) {
-    config.ai = {
-      enabled: config['ai-abstract'].enabled,
-      provider: 'gemini',
-      providers: {
-        gemini: {
-          apiKey: '${GEMINI_API_KEY}',
-          model: config['ai-abstract'].model,
-          endpoint: config['ai-abstract'].apiEndpoint,
-        },
-      },
-      summary: { prompt: config['ai-abstract'].prompt },
-    };
-  }
-  
-  return config;
-}
-
 // ── 解析环境变量占位符 ──────────────────────────────────
 function resolveEnvVar(value) {
   if (typeof value !== 'string') return value;
@@ -108,22 +67,14 @@ function resolveEnvVar(value) {
   return value;
 }
 
-// ── 收集 Markdown 文件 ──────────────────────────────────
-function collectMarkdownFiles(dir) {
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
+async function prepareProvider(ai) {
+  loadEnvFile(path.join(ROOT, '.env'));
+  const settings = ai.providers?.[ai.provider];
+  if (!settings) throw new Error('Unknown AI provider in config.yml.');
+  if (settings.apiKey) settings.apiKey = resolveEnvVar(settings.apiKey);
 
-  return entries.flatMap((entry) => {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) return collectMarkdownFiles(fullPath);
-    return /\.mdx?$/i.test(entry.name) ? [fullPath] : [];
-  });
-}
-
-// ── 分离 frontmatter ──────────────────────────────────
-function splitFrontmatter(content) {
-  const match = content.match(/^---\r?\n([\s\S]+?)\r?\n---\r?\n([\s\S]*)$/);
-  if (!match) return null;
-  return { frontmatter: match[1], body: match[2] };
+  const { createProvider } = await import('./ai/providers/index.js');
+  return createProvider(ai);
 }
 
 // ── 主流程 ──────────────────────────────────
@@ -134,46 +85,25 @@ async function run() {
     console.log('⚠️  DRY RUN MODE - No files will be modified\n');
   }
   
-  const config = loadConfig();
-  const { enabled, provider, providers, summary, description } = config.ai;
-
-  if (!enabled) {
+  const config = readSiteConfig();
+  if (!config.ai) throw new Error('Invalid config.yml: missing ai section.');
+  const postsDir = resolvePostsDir(config);
+  const { enabled, summary, description } = config.ai;
+  if (enabled !== true) {
     console.log('AI preprocessing is disabled in config.yml.');
     return;
   }
 
-  loadEnvFile(ENV_PATH);
-
-  // 只解析当前 provider 的 API Key
-  const currentProviderConfig = providers?.[provider];
-  if (!currentProviderConfig) {
-    throw new Error(`Provider "${provider}" not found in config.ai.providers`);
-  }
-  
-  if (currentProviderConfig.apiKey) {
-    currentProviderConfig.apiKey = resolveEnvVar(currentProviderConfig.apiKey);
-  }
-
-  // 创建 provider
-  const aiProvider = createProvider(config.ai);
-  console.log(`📡 Using provider: ${provider} (${providers[provider].model})\n`);
-
-  const files = collectMarkdownFiles(POSTS_DIR);
-  console.log(`📂 Scanning ${files.length} posts in:\n   ${POSTS_DIR}\n`);
-
+  let aiProvider;
   let processed = 0;
   let skipped = 0;
   let failed = 0;
 
-  for (const filePath of files) {
-    const content = fs.readFileSync(filePath, 'utf-8');
-    const parts = splitFrontmatter(content);
-    if (!parts) {
-      skipped++;
-      continue;
-    }
-
-    const frontmatter = yaml.load(parts.frontmatter) ?? {};
+  for (const filePath of markdownFiles(postsDir)) {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const parts = publicPost(content);
+    if (!parts?.hasHeader) continue;
+    const frontmatter = parts.attributes;
     const title = typeof frontmatter.title === 'string' ? frontmatter.title : path.basename(filePath);
 
     // 默认跳过已有摘要的博文（节省 token），--force 强制重新生成
@@ -183,6 +113,13 @@ async function run() {
       continue;
     }
 
+    if (DRY_RUN) {
+      console.log(`Would process "${title}"`);
+      processed++;
+      continue;
+    }
+
+    aiProvider ??= await prepareProvider(config.ai);
     try {
       console.log(`📝 Processing "${title}"...`);
       
@@ -208,14 +145,13 @@ async function run() {
         frontmatter.description = seoDescription;
       }
 
-      if (!DRY_RUN) {
-        const nextContent = `---\n${yaml.dump(frontmatter, { indent: 2, lineWidth: -1 })}---\n${parts.body}`;
-        fs.writeFileSync(filePath, nextContent);
-        console.log(`   ✅ Updated\n`);
-      } else {
-        console.log(`   👁️  Preview only (dry run)\n`);
+      if (fs.readFileSync(filePath, 'utf8') !== content) {
+        throw new Error('Post changed during processing. Run again.');
       }
-      
+      const nextContent = `---\n${yaml.dump(frontmatter, { indent: 2, lineWidth: -1 })}---\n${parts.body}`;
+      fs.writeFileSync(filePath, nextContent);
+      console.log('   ✅ Updated\n');
+
       processed++;
     } catch (error) {
       console.error(`   ❌ Failed: ${error instanceof Error ? error.message : String(error)}\n`);
@@ -224,11 +160,16 @@ async function run() {
   }
 
   console.log('─'.repeat(50));
-  console.log(`✨ Finished: ${processed} processed, ${skipped} skipped, ${failed} failed`);
+  const action = DRY_RUN ? 'eligible' : 'processed';
+  console.log(`✨ Finished: ${processed} ${action}, ${skipped} skipped, ${failed} failed`);
   
+  if (failed) process.exitCode = 1;
   if (DRY_RUN) {
     console.log('\n⚠️  This was a dry run. Run without --dry-run to apply changes.');
   }
 }
 
-run().catch(console.error);
+run().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

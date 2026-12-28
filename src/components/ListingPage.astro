@@ -1,0 +1,112 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from './Icon.astro';
+import ListingSidebar from './ListingSidebar.astro';
+import StreamPost from './StreamPost.astro';
+import { SITE } from '../config';
+import { legacyPageSize, pageSize, tagTitle, type GroupKind, type ListingData } from '../utils/listing';
+
+interface Props extends ListingData {
+  page?: number;
+  group?: { kind: GroupKind; name: string };
+}
+
+const { items, sidebar, page = 1, group } = Astro.props;
+const home = !group;
+const label = group?.kind === 'tags' ? '标签' : '分类';
+const heading = group?.kind === 'tags' ? tagTitle(group.name) : group?.name ?? '最新文章';
+const Heading = home ? 'h2' : 'h1';
+const title = group ? `${label}：${heading}` : page === 1 ? SITE.title : `第 ${page} 页`;
+const description = group
+  ? `${SITE.title} 中「${heading}」${label}下的所有文章，共 ${items.length} 篇。`
+  : SITE.description;
+
+const featured = home ? items.filter(item => item.featured).slice(0, 3) : [];
+const categories = new Set(items.flatMap(item => item.categories));
+const options = sidebar.categories.filter(category => categories.has(category.name));
+const years = [...new Set(items.map(item => item.date.slice(0, 4)))];
+const grid = SITE.post.listStyle === 'card';
+const initialSize = page > 1 ? legacyPageSize : pageSize;
+const start = (page - 1) * initialSize;
+const end = start + initialSize;
+---
+
+<BaseLayout title={title} description={description} home={home} kind="listing">
+  <div class="wrap columns" id={home ? 'articles' : undefined}>
+    <div class="stream">
+      {home && <div class="resume" hidden></div>}
+      {group && <a class="back" href={`/${group.kind}/`}>← 全部{label}</a>}
+      {featured.length > 0 && (
+        <section class="picks">
+          <div class="section-title"><Icon name="star" /><h2>精选推荐</h2></div>
+          <div class="features">
+            {featured.map(post => <StreamPost post={post} featured />)}
+          </div>
+        </section>
+      )}
+      <div
+        class="listing"
+        id="latest"
+        data-page={page}
+        data-front={home ? '1' : '0'}
+        data-page-size={pageSize}
+        data-legacy-size={legacyPageSize}
+      >
+        <div class="listing-bar">
+          <div class="section-title">
+            <Icon name="file" />
+            <Heading>{heading}</Heading>
+            <output id="shown">{items.length} 篇</output>
+          </div>
+          <div class="filters">
+            <label>
+              <select id="category" aria-label="全部分类">
+                <option value="">全部分类</option>
+                {options.map(({ name }) => <option value={name}>{name}</option>)}
+              </select>
+              <Icon name="down" />
+            </label>
+            <label>
+              <select id="year" aria-label="全部年份">
+                <option value="">全部年份</option>
+                {years.map(year => <option value={year}>{year}</option>)}
+              </select>
+              <Icon name="down" />
+            </label>
+            <button type="button" id="original-only" aria-pressed="false" hidden={!items.some(post => post.tags.includes('原创'))}>
+              <Icon name="pen" />只看原创
+            </button>
+            <button type="button" id="reset" hidden>重置</button>
+          </div>
+          <div class="views" role="group" aria-label="列表样式">
+            <button type="button" class="icon-btn" id="list-view" title="列表视图" aria-label="列表视图" aria-pressed={!grid}>
+              <Icon name="list" />
+            </button>
+            <button type="button" class="icon-btn" id="grid-view" title="卡片视图" aria-label="卡片视图" aria-pressed={grid}>
+              <Icon name="grid" />
+            </button>
+          </div>
+        </div>
+        <div id="rows" class:list={{ grid }}>
+          {items.map((post, index) => (
+            <StreamPost post={post} hidden={index < start || index >= end} />
+          ))}
+        </div>
+        <p id="empty" hidden={items.length > 0}>
+          {items.length ? '没有符合条件的文章。' : '暂无文章。'}
+          <button type="button" id="clear" hidden={!items.length}>清除筛选</button>
+        </p>
+        <nav id="pages" aria-label="分页" hidden></nav>
+        {page > 1 && (
+          <noscript>
+            <nav class="static-pages" aria-label="分页">
+              <a href={page === 2 ? '/#latest' : `/page/${page - 1}/#latest`}>上一页</a>
+              {end < items.length && <a href={`/page/${page + 1}/#latest`}>下一页</a>}
+            </nav>
+          </noscript>
+        )}
+      </div>
+    </div>
+    <ListingSidebar sidebar={sidebar} />
+  </div>
+</BaseLayout>

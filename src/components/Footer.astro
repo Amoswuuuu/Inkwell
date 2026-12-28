@@ -1,5 +1,4 @@
 ---
-// 修改记录：新增造物志官网返回链接，版权符号统一为纯 &copy;
 import { SITE } from '../config';
 
 const year = new Date().getFullYear();
@@ -9,14 +8,14 @@ const { footer } = SITE;
 
 const poweredParts: { label: string; href: string }[] = [];
 if (footer.showPoweredBy) poweredParts.push({ label: 'Astro', href: 'https://astro.build' });
-if (footer.showTheme) poweredParts.push({ label: 'Inkwell', href: 'https://github.com/your-github-user/your-repo-name' });
+if (footer.showTheme) poweredParts.push({ label: 'Inkwell', href: 'https://github.com/Amoswuuuu/Inkwell' });
 if (footer.showHosted) poweredParts.push({ label: footer.hostedLabel, href: footer.hostedUrl });
 ---
 
 <footer class="footer">
   <div class="footer-inner">
     <p>
-      &copy; {yearDisplay} <a href="/">{SITE.author.name}</a>
+      © {yearDisplay} <a href="/">{SITE.author.name}</a>
       {poweredParts.length > 0 && (
         <>
           {' · '}
@@ -40,36 +39,5 @@ if (footer.showHosted) poweredParts.push({ label: footer.hostedLabel, href: foot
         ))}
       </p>
     )}
-    <p class="footer-sub">
-      <a href="https://works.mini-max.top/" target="_blank" rel="noopener noreferrer">造物志 · Amos Foundry</a>
-    </p>
   </div>
 </footer>
-
-<style>
-  .footer {
-    border-top: 1px solid var(--border);
-    background: var(--surface);
-    padding: 28px var(--space-page);
-    transition: background .3s, border-color .3s;
-  }
-  .footer-inner {
-    max-width: 1200px;
-    margin: 0 auto;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .footer p {
-    font-size: 13px;
-    color: var(--text-muted);
-  }
-  .footer a {
-    color: var(--accent);
-    transition: opacity .2s;
-  }
-  .footer a:hover { opacity: .75; }
-  .muted { color: var(--text-muted); }
-  .footer-sub { font-size: 12px; }
-</style>

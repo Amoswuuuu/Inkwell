@@ -1,9 +1,9 @@
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import { SITE } from '../../../config';
-import { normalizeCats, normalizeTags } from '../../../utils/posts';
+import { isPublic, postHref, encodedSlug, normalizeCats, normalizeTags } from '../../../utils/posts';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('posts', p => !p.data.draft && p.data.published !== false);
+  const posts = await getCollection('posts', isPublic);
   return posts.map(post => ({
     params: { slug: post.data.abbrlink || post.id },
     props: { post },
@@ -12,7 +12,6 @@ export async function getStaticPaths() {
 
 export async function GET({ props }: { props: { post: Awaited<ReturnType<typeof getCollection<'posts'>>>[number] } }) {
   const { post } = props;
-  const { remarkPluginFrontmatter } = await render(post);
 
   const siteUrl = (SITE.url || '').replace(/\/$/, '');
   const slug = post.data.abbrlink || post.id;
@@ -20,7 +19,7 @@ export async function GET({ props }: { props: { post: Awaited<ReturnType<typeof 
 
   const response = {
     version: '1.0',
-    schema: `${siteUrl}/api/posts/${slug}.json`,
+    schema: `${siteUrl}/api/posts/${encodedSlug(slug)}.json`,
     slug,
     title: post.data.title,
     description: post.data.description ?? '',
@@ -35,7 +34,7 @@ export async function GET({ props }: { props: { post: Awaited<ReturnType<typeof 
     license: typeof post.data.license === 'string'
       ? post.data.license
       : (post.data.license?.name ?? SITE.license.name),
-    url: `${siteUrl}/posts/${slug}/`,
+    url: siteUrl + postHref(slug),
     // Full markdown body for AI agents that want to process the content
     body: post.body ?? '',
   };

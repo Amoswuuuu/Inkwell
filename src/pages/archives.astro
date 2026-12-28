@@ -1,174 +1,96 @@
 ---
-import { getCollection } from 'astro:content';
+import CollectionToolbar from '../components/CollectionToolbar.astro';
+import GroupIcon from '../components/GroupIcon.astro';
 import { SITE } from '../config';
-import { normalizeCats } from '../utils/posts';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getArchive } from '../utils/collections';
+import { groupHref } from '../utils/listing';
 
-const allPosts = (await getCollection('posts'))
-  .filter(p => !p.data.draft && p.data.published !== false)
-  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-// Group by year
-const byYear = new Map<number, typeof allPosts>();
-for (const post of allPosts) {
-  const y = post.data.date.getFullYear();
-  if (!byYear.has(y)) byYear.set(y, []);
-  byYear.get(y)!.push(post);
-}
-const years = [...byYear.keys()].sort((a, b) => b - a);
+const { years, peak, totalMinutes, postCount } = await getArchive();
+const months = Array.from({ length: 12 }, (_, index) => index + 1);
 ---
 
-<BaseLayout title="归档" description={`${SITE.title} 全部文章归档，共 ${allPosts.length} 篇。`}>
-  <div class="page-wrap">
-    <div class="page-header">
-      <h1 class="page-title">归档</h1>
-      <p class="page-sub">共 <strong>{allPosts.length}</strong> 篇文章</p>
-    </div>
-
-    <div class="archive-body">
-      {years.map(year => (
-        <section class="year-group">
-          <div class="year-label">
-            <span class="year-num">{year}</span>
-            <span class="year-count">{byYear.get(year)!.length} 篇</span>
+<BaseLayout kind="collections" title="归档" description={`${SITE.title} 全部文章归档，共 ${postCount} 篇。`}>
+  <div class="wrap collections-page collections-archive" data-collections="archive">
+    <header class="collections-heading">
+      <div><h1>文章归档</h1></div>
+      <dl>
+        <div><dt>文章</dt><dd>{postCount}</dd></div>
+        <div><dt>年份</dt><dd>{years.length}</dd></div>
+        <div><dt>阅读</dt><dd>{totalMinutes}<small>分钟</small></dd></div>
+      </dl>
+    </header>
+    <CollectionToolbar kind="archives" count={postCount} />
+    <div class="collections-archive-layout">
+      {years.length > 0 && (
+        <aside class="collections-year-nav" aria-label="按年月浏览">
+          <div>
+            <div class="calendar">
+              <div class="calendar-head">
+                <span>按月查看</span>
+                <button type="button" id="all-months" aria-controls="archive-results" hidden>全部月份</button>
+              </div>
+              <div class="year-strip month-labels" aria-hidden="true">
+                <span></span>{months.map(month => <span>{month}</span>)}<span>篇</span>
+              </div>
+              {years.map(({ year, months: counts, entries }) => (
+                <div class="year-strip">
+                  <a class="collections-year-link" href={`#year-${year}`} data-year-link={year}>{year}</a>
+                  {counts.map((count, index) => {
+                    if (!count) return <span aria-hidden="true"></span>;
+                    const month = index + 1;
+                    const key = `${year}-${String(month).padStart(2, '0')}`;
+                    const label = `${year} 年 ${month} 月，${count} 篇`;
+                    return (
+                      <button type="button" data-month={key} title={label} aria-label={label}
+                        aria-pressed="false" aria-controls="archive-results"
+                        style={`--density:${(0.24 + 0.76 * count / peak).toFixed(3)}`}></button>
+                    );
+                  })}
+                  <small aria-label={`${entries.length} 篇`}>{entries.length}</small>
+                </div>
+              ))}
+              <output class="month-hint" aria-live="polite"></output>
+            </div>
+            <a id="archive-preview" hidden>
+              <img alt="" sizes="(max-width: 1192px) 286px, (max-width: 1308px) 24vw, 314px" decoding="async" hidden />
+              <h3></h3>
+              <p></p>
+            </a>
           </div>
-          <ul class="post-timeline">
-            {byYear.get(year)!.map(post => {
-              const cats = normalizeCats(post.data.categories);
-              const d = post.data.date;
-              const dateStr = `${String(d.getMonth() + 1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-              return (
-                <li class="post-item">
-                  <span class="post-date">{dateStr}</span>
-                  <span class="post-dot"></span>
-                  <div class="post-info">
-                    <a class="post-title" href={`/posts/${post.data.abbrlink || post.id}/`}>{post.data.title}</a>
-                    {cats[0] && (
-                      <a class="post-cat" href={`/categories/${encodeURIComponent(cats[0])}`}>{cats[0]}</a>
-                    )}
+        </aside>
+      )}
+      <div class="collections-timeline" id="archive-results">
+        {years.map(({ year, entries }) => (
+          <section class="collections-year" id={`year-${year}`} data-year-section={year}>
+            <header><h2>{year}</h2><span>{entries.length} 篇文章</span></header>
+            <ol>
+              {entries.map(entry => (
+                <li class="collections-entry" data-archive-entry data-search={entry.search}
+                  data-cover={entry.cover} data-srcset={entry.srcset}
+                  data-month-key={entry.date.slice(0, 7)} data-summary={entry.summary}>
+                  <time datetime={entry.date}><b>{entry.date.slice(5).replace('-', '.')}</b><span>{year}</span></time>
+                  <span class="collections-dot" aria-hidden="true"></span>
+                  <div>
+                    <h3><a href={entry.href}>{entry.title}</a></h3>
+                    <div class="collections-entry-meta">
+                      {entry.category && (
+                        <a class="collections-entry-kind" href={groupHref('categories', entry.category)}>
+                          <GroupIcon kind="categories" name={entry.category} /><span>{entry.category}</span>
+                        </a>
+                      )}
+                      <span>{entry.minutes} 分钟阅读</span>
+                    </div>
                   </div>
                 </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+              ))}
+            </ol>
+          </section>
+        ))}
+        <p class="collections-empty" data-collection-empty hidden={postCount > 0}>
+          {postCount ? '没有匹配的文章，换个关键词试试。' : '暂无文章。'}
+        </p>
+      </div>
     </div>
   </div>
 </BaseLayout>
-
-<style>
-  .page-wrap {
-    max-width: 860px;
-    margin: 0 auto;
-    padding: 48px 24px 80px;
-  }
-  .page-header {
-    margin-bottom: 40px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid var(--border);
-  }
-  .page-title {
-    font-family: var(--font-serif);
-    font-size: 32px;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin-bottom: 8px;
-  }
-  .page-sub {
-    font-size: 15px;
-    color: var(--text-meta);
-  }
-  .page-sub strong { color: var(--accent); }
-
-  .archive-body { display: flex; flex-direction: column; gap: 48px; }
-
-  .year-group {}
-  .year-label {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .year-num {
-    font-family: var(--font-serif);
-    font-size: 26px;
-    font-weight: 700;
-    color: var(--accent);
-  }
-  .year-count { font-size: 13px; color: var(--text-muted); }
-
-  .post-timeline {
-    list-style: none;
-    border-left: 2px solid var(--border);
-    padding-left: 0;
-    margin-left: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-  .post-item {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 10px 0 10px 24px;
-    position: relative;
-    transition: background .15s;
-  }
-  .post-item:hover { background: var(--accent-soft); border-radius: 8px; }
-  .post-dot {
-    position: absolute;
-    left: -5px;
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    background: var(--border);
-    border: 2px solid var(--surface);
-    transition: background .2s;
-    flex-shrink: 0;
-  }
-  .post-item:hover .post-dot { background: var(--accent); }
-  .post-date {
-    font-size: 13px;
-    color: var(--text-muted);
-    font-family: var(--font-mono);
-    white-space: nowrap;
-    flex-shrink: 0;
-    min-width: 42px;
-  }
-  .post-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex: 1;
-    min-width: 0;
-  }
-  .post-title {
-    font-family: var(--font-serif);
-    font-size: 15px;
-    color: var(--text-primary);
-    transition: color .2s;
-    /* 允许标题换行显示完整内容 */
-    white-space: normal;
-    overflow: visible;
-    text-overflow: clip;
-    line-height: 1.4;
-  }
-  .post-item:hover .post-title { color: var(--accent); }
-  .post-cat {
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 10px;
-    background: var(--tag-bg);
-    color: var(--tag-text);
-    white-space: nowrap;
-    flex-shrink: 0;
-    transition: background .2s, color .2s;
-  }
-  .post-cat:hover { background: var(--accent); color: #fff; }
-
-  @media (max-width: 640px) {
-    .page-wrap { padding: 32px 16px 60px; }
-    .page-title { font-size: 26px; }
-    .post-item { padding-left: 16px; }
-  }
-</style>

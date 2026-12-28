@@ -23,6 +23,8 @@ interface SiteSection {
   startDate: string;
   timezone: string;
   heroImage: string;
+  alternateHeroImage: string;
+  legacyPageSize?: number;
   postsPerPage: number;
   travellings: string;
 }
@@ -67,6 +69,23 @@ interface StatsSection {
     src: string;
     websiteId: string;
   };
+  google?: {
+    enabled: boolean;
+    id: string;
+  };
+  baidu?: {
+    enabled: boolean;
+    id: string;
+  };
+  cloudflare?: {
+    enabled: boolean;
+    token: string;
+  };
+}
+
+interface AdSenseSection {
+  enabled: boolean;
+  clientId: string;
 }
 
 interface PostSection {
@@ -84,6 +103,7 @@ interface SiteInfoSection {
   showWordCount: boolean;
   showStartDate: boolean;
   showLastUpdated: boolean;
+  showBusuanzi: boolean;
 }
 
 interface FooterLink {
@@ -135,7 +155,7 @@ interface ContentSection {
   postsDir: string;
 }
 
-interface AppConfig {
+export interface AppConfig {
   site: SiteSection;
   author: AuthorSection;
   avatar: AvatarSection;
@@ -157,6 +177,7 @@ interface AppConfig {
   footer: FooterSection;
   siteInfo: SiteInfoSection;
   content: ContentSection;
+  adsense?: AdSenseSection;
 }
 
 type UnknownRecord = Record<string, unknown>;
@@ -206,9 +227,9 @@ function expectBoolean(value: unknown, keyPath: string): boolean {
   return value;
 }
 
-function expectNumber(value: unknown, keyPath: string): number {
-  if (typeof value !== 'number' || Number.isNaN(value)) {
-    throw new Error(`Invalid config.yml: "${keyPath}" must be a number.`);
+function pageSize(value: unknown, keyPath: string): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
+    throw new Error(`Invalid config.yml: "${keyPath}" must be a positive integer.`);
   }
 
   return value;
@@ -298,7 +319,7 @@ function validateConfig(value: unknown): AppConfig {
   const site = expectRecord(root.site, 'site');
   const author = expectRecord(root.author, 'author');
   const social = expectRecord(root.social, 'social');
-  const giscus = expectRecord(root.giscus, 'giscus');
+  const giscus = isRecord(root.giscus) ? root.giscus : {};
   const post = expectRecord(root.post, 'post');
   const license = expectRecord(root.license, 'license');
 
@@ -314,6 +335,10 @@ function validateConfig(value: unknown): AppConfig {
   const bgRaw = isRecord(root.background) ? root.background : {};
   const statsRaw = isRecord(root.stats) ? root.stats : {};
   const umamiRaw = isRecord(statsRaw.umami) ? statsRaw.umami : {};
+  const googleRaw = isRecord(statsRaw.google) ? statsRaw.google : {};
+  const baiduRaw = isRecord(statsRaw.baidu) ? statsRaw.baidu : {};
+  const cfRaw = isRecord(statsRaw.cloudflare) ? statsRaw.cloudflare : {};
+  const adsenseRaw = isRecord(root.adsense) ? root.adsense : {};
   const contentRaw = isRecord(root.content) ? root.content : {};
 
   return {
@@ -325,8 +350,10 @@ function validateConfig(value: unknown): AppConfig {
       startDate: expectString(site.startDate, 'site.startDate'),
       timezone: expectString(site.timezone, 'site.timezone'),
       heroImage: expectString(site.heroImage, 'site.heroImage'),
-      postsPerPage: expectNumber(site.postsPerPage, 'site.postsPerPage'),
-      travellings: expectString(site.travellings, 'site.travellings'),
+      alternateHeroImage: typeof site.alternateHeroImage === 'string' ? site.alternateHeroImage.trim() : '',
+      postsPerPage: pageSize(site.postsPerPage, 'site.postsPerPage'),
+      legacyPageSize: site.legacyPageSize == null ? undefined : pageSize(site.legacyPageSize, 'site.legacyPageSize'),
+      travellings: expectString(site.travellings, 'site.travellings', { allowEmpty: true }),
     },
     author: {
       name: expectString(author.name, 'author.name'),
@@ -351,18 +378,30 @@ function validateConfig(value: unknown): AppConfig {
         src: typeof umamiRaw.src === 'string' ? umamiRaw.src : '',
         websiteId: typeof umamiRaw.websiteId === 'string' ? umamiRaw.websiteId : '',
       },
+      google: {
+        enabled: typeof googleRaw.enabled === 'boolean' ? googleRaw.enabled : false,
+        id: typeof googleRaw.id === 'string' ? googleRaw.id : '',
+      },
+      baidu: {
+        enabled: typeof baiduRaw.enabled === 'boolean' ? baiduRaw.enabled : false,
+        id: typeof baiduRaw.id === 'string' ? baiduRaw.id : '',
+      },
+      cloudflare: {
+        enabled: typeof cfRaw.enabled === 'boolean' ? cfRaw.enabled : false,
+        token: typeof cfRaw.token === 'string' ? cfRaw.token : '',
+      },
     },
     social: {
-      github: expectString(social.github, 'social.github'),
+      github: expectString(social.github, 'social.github', { allowEmpty: true }),
       twitter: expectString(social.twitter, 'social.twitter', { allowEmpty: true }),
-      email: expectString(social.email, 'social.email'),
+      email: expectString(social.email, 'social.email', { allowEmpty: true }),
     },
     giscus: {
-      repo: expectString(giscus.repo, 'giscus.repo'),
-      repoId: expectString(giscus.repoId, 'giscus.repoId'),
-      category: expectString(giscus.category, 'giscus.category'),
-      categoryId: expectString(giscus.categoryId, 'giscus.categoryId'),
-      lang: expectString(giscus.lang, 'giscus.lang'),
+      repo: typeof giscus.repo === 'string' ? giscus.repo.trim() : '',
+      repoId: typeof giscus.repoId === 'string' ? giscus.repoId.trim() : '',
+      category: typeof giscus.category === 'string' ? giscus.category.trim() : 'Announcements',
+      categoryId: typeof giscus.categoryId === 'string' ? giscus.categoryId.trim() : '',
+      lang: typeof giscus.lang === 'string' ? giscus.lang.trim() : 'zh-CN',
     },
     navLinks: parseNavLinks(root.navLinks, 'navLinks'),
     dateFormat: expectString(root.dateFormat, 'dateFormat'),
@@ -383,8 +422,8 @@ function validateConfig(value: unknown): AppConfig {
       ai: {
         enabled: expectBoolean(aiRaw.enabled, 'ai.enabled'),
         provider: expectString(aiRaw.provider, 'ai.provider'),
-        summary: aiRaw.summary,
-        description: aiRaw.description,
+        summary: isRecord(aiRaw.summary) ? aiRaw.summary : undefined,
+        description: isRecord(aiRaw.description) ? aiRaw.description : undefined,
         providers: parseAiProviders(aiRaw.providers, 'ai.providers'),
       }
     } : {}),
@@ -405,6 +444,7 @@ function validateConfig(value: unknown): AppConfig {
       showWordCount: typeof siteInfoRaw.showWordCount === 'boolean' ? siteInfoRaw.showWordCount : true,
       showStartDate: typeof siteInfoRaw.showStartDate === 'boolean' ? siteInfoRaw.showStartDate : true,
       showLastUpdated: typeof siteInfoRaw.showLastUpdated === 'boolean' ? siteInfoRaw.showLastUpdated : true,
+      showBusuanzi: typeof siteInfoRaw.showBusuanzi === 'boolean' ? siteInfoRaw.showBusuanzi : false,
     },
     footer: {
       showPoweredBy: typeof footerRaw.showPoweredBy === 'boolean' ? footerRaw.showPoweredBy : true,
@@ -424,6 +464,10 @@ function validateConfig(value: unknown): AppConfig {
       postsDir: typeof contentRaw.postsDir === 'string' && contentRaw.postsDir.trim()
         ? contentRaw.postsDir.trim()
         : 'src/content/posts',
+    },
+    adsense: {
+      enabled: typeof adsenseRaw.enabled === 'boolean' ? adsenseRaw.enabled : false,
+      clientId: typeof adsenseRaw.clientId === 'string' ? adsenseRaw.clientId : '',
     },
   };
 }
@@ -455,6 +499,8 @@ export const SITE = {
   startDate: rawConfig.site.startDate,
   timezone: rawConfig.site.timezone,
   heroImage: rawConfig.site.heroImage,
+  alternateHeroImage: rawConfig.site.alternateHeroImage,
+  legacyPageSize: rawConfig.site.legacyPageSize,
   postsPerPage: rawConfig.site.postsPerPage,
   travellings: rawConfig.site.travellings,
   author: rawConfig.author,
@@ -483,6 +529,7 @@ export const SITE = {
   footer: rawConfig.footer,
   siteInfo: rawConfig.siteInfo,
   content: rawConfig.content,
+  adsense: rawConfig.adsense,
 } as const;
 
 /**

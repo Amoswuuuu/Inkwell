@@ -1,10 +1,10 @@
 import { getCollection } from 'astro:content';
 import { SITE } from '../../config';
-import { normalizeCats, normalizeTags } from '../../utils/posts';
+import { version } from '../../../package.json';
+import { isPublic, postHref, normalizeCats, normalizeTags } from '../../utils/posts';
 
 export async function GET() {
-  const allPosts = (await getCollection('posts'))
-    .filter(p => !p.data.draft && p.data.published !== false);
+  const allPosts = await getCollection('posts', isPublic);
 
   const totalWords = allPosts.reduce((sum, p) => sum + (p.body ?? '').length, 0);
   const latestPost = allPosts.length > 0
@@ -23,6 +23,7 @@ export async function GET() {
 
   return new Response(JSON.stringify({
     status: 'ok',
+    themeVersion: version,
     timestamp: new Date().toISOString(),
     buildTimestamp: BUILD_TIMESTAMP,
     site: {
@@ -41,7 +42,7 @@ export async function GET() {
     latestPost: latestPost ? {
       title: latestPost.data.title,
       date: latestPost.data.date.toISOString(),
-      url: `${siteUrl}/posts/${latestPost.data.abbrlink || latestPost.id}/`,
+      url: siteUrl + postHref(latestPost.data.abbrlink || latestPost.id),
     } : null,
     feeds: {
       rss: `${siteUrl}/rss.xml`,
@@ -55,7 +56,8 @@ export async function GET() {
       rss: true,
       jsonFeed: true,
       searchApi: true,
-      aiSummary: SITE.aiAbstract.enabled,
+      chapterSearch: true,
+      aiSummary: allPosts.some(post => post.data.ai_summary?.length),
       math: SITE.post?.math ?? true,
       codeHighlight: SITE.post?.codeHighlight ?? true,
     },

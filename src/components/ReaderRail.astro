@@ -1,0 +1,47 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Icon from './Icon.astro';
+import ReaderToc from './ReaderToc.astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+const { headings } = Astro.props;
+---
+
+<aside class="rail" data-pagefind-ignore="all" aria-label="阅读辅助">
+  <div class="outline-head" hidden={!headings.length}>
+    <Icon name="list" />
+    <h2>文章目录</h2>
+    <output id="percent" aria-live="off">0%</output>
+  </div>
+  <ReaderToc headings={headings} />
+  <div class="read-tools" role="group" aria-label="阅读工具">
+    <div class="font-control">
+      <button type="button" class="reader-tool reader-aa" id="font-toggle"
+        aria-label="正文字号" title="正文字号" aria-expanded="false" aria-controls="font-panel">
+        <span aria-hidden="true">Aa</span>
+      </button>
+      <div class="font-panel" id="font-panel" role="group" aria-label="调整正文字号" hidden>
+        <div class="font-panel-head"><span>正文字号</span><output id="font-size">19</output></div>
+        <div class="font-steps">
+          <button type="button" class="reader-tool" id="smaller" aria-label="减小字号" title="减小字号">
+            <Icon name="minus" />
+          </button>
+          <button type="button" class="font-reset" id="reset-font">复位</button>
+          <button type="button" class="reader-tool" id="larger" aria-label="增大字号" title="增大字号">
+            <Icon name="plus" />
+          </button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="reader-tool copy" id="copy-section" data-copy-scope="section"
+      aria-label="复制文章链接" title="复制文章链接">
+      <Icon name="link" />
+    </button>
+    <button type="button" class="reader-tool" id="focus-tool" data-reading-action="focus"
+      aria-label="专注阅读" title="专注阅读" aria-pressed="false">
+      <Icon name="book" />
+    </button>
+  </div>
+</aside>

@@ -6,14 +6,14 @@ icon: user
 
 ## 关于博客
 
-这是一个基于 [Astro](https://astro.build) 构建的静态博客，使用了 [Inkwell](https://github.com/your-github-user/your-repo-name) 主题。
+这是一个基于 [Astro](https://astro.build) 构建的静态博客，使用了 [Inkwell](https://github.com/Amoswuuuu/Inkwell) 主题。
 
 Inkwell 追求极简、优雅的排版，让读者专注于内容本身。
 
-## 关于我
+## 从这里开始
 
-这里是通用的作者介绍模块。你可以在这里添加你的个人简历、技能栈或者是生活中的爱好。
+从[主题入门](/posts/hello-inkwell/)了解阅读工具，在[排版示例](/posts/markdown-elements/)中查看脚注、数学公式和流程图。
 
-## 联系我
+## 参与项目
 
-你可以通过 hello@example.com 与我联系。
+欢迎在 [GitHub Issues](https://github.com/Amoswuuuu/Inkwell/issues) 反馈问题，或提交改进建议。

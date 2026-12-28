@@ -1,10 +1,9 @@
 import { getCollection } from 'astro:content';
 import { SITE } from '../../config';
-import { normalizeCats, normalizeTags } from '../../utils/posts';
+import { isPublic, postHref, normalizeCats, normalizeTags } from '../../utils/posts';
 
 export async function GET() {
-  const allPosts = (await getCollection('posts'))
-    .filter(p => !p.data.draft && p.data.published !== false)
+  const allPosts = (await getCollection('posts', isPublic))
     .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
   const siteUrl = (SITE.url || '').replace(/\/$/, '');
@@ -20,7 +19,7 @@ export async function GET() {
     cover: post.data.cover || null,
     readingTime: Math.max(1, Math.round(((post.body ?? '').length) / 400)),
     aiSummary: post.data.ai_summary ?? [],
-    url: `${siteUrl}/posts/${post.data.abbrlink || post.id}/`,
+    url: siteUrl + postHref(post.data.abbrlink || post.id),
   }));
 
   return new Response(JSON.stringify({

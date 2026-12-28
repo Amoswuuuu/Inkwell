@@ -1,18 +1,19 @@
+import type { APIContext } from 'astro';
 import { getCollection } from 'astro:content';
 import { SITE } from '../config';
-import { normalizeCats, normalizeTags } from '../utils/posts';
+import { isPublic, postHref, normalizeCats, normalizeTags } from '../utils/posts';
 
-export async function GET(context) {
-  const allPosts = (await getCollection('posts'))
-    .filter(p => !p.data.draft && p.data.published !== false)
+export async function GET(context: APIContext) {
+  const allPosts = (await getCollection('posts', isPublic))
     .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
 
   const siteUrl = context.site?.toString().replace(/\/$/, '') ?? SITE.url;
 
   const items = allPosts.map(post => ({
-    id: `${siteUrl}/posts/${post.data.abbrlink || post.id}/`,
-    url: `${siteUrl}/posts/${post.data.abbrlink || post.id}/`,
+    id: siteUrl + postHref(post.data.abbrlink || post.id),
+    url: siteUrl + postHref(post.data.abbrlink || post.id),
     title: post.data.title,
+    content_text: post.data.description || post.data.ai_summary?.join(' ') || post.data.title,
     summary: post.data.description || post.data.ai_summary?.join(' ') || '',
     date_published: post.data.date.toISOString(),
     date_modified: post.data.updated?.toISOString() ?? post.data.date.toISOString(),
@@ -26,7 +27,7 @@ export async function GET(context) {
     image: post.data.cover || undefined,
     language: 'zh-CN',
     // AI summary points for machine reading
-    ...(post.data.ai_summary?.length > 0 && {
+    ...((post.data.ai_summary?.length ?? 0) > 0 && {
       custom_summary: post.data.ai_summary,
     }),
   }));

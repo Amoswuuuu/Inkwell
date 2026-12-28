@@ -1,0 +1,34 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  title: string;
+  url: string;
+}
+const { title, url } = Astro.props;
+const share = new URL('https://twitter.com/intent/tweet');
+share.searchParams.set('text', title);
+share.searchParams.set('url', url);
+---
+
+<div class="share-row">
+  <span class="share-label">分享文章</span>
+  <a class="share-btn share-x" href={share.href} target="_blank" rel="noopener noreferrer" aria-label="在 X 上分享文章">
+    <svg class="share-icon" aria-hidden="true" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M18.9 2H22l-6.77 7.74L23.2 22h-6.24l-4.89-6.39L6.48 22H3.36l7.25-8.29L2.96 2H9.36l4.42 5.84L18.9 2Zm-1.1 17.84h1.72L8.42 4.05H6.58L17.8 19.84Z" />
+    </svg>
+    <span>分享到 X</span>
+  </a>
+  <button type="button" class="share-btn share-native" id="share-native" hidden>
+    <svg class="share-icon" aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M12 3v12m0-12 4 4m-4-4L8 7M5 11v8h14v-8" fill="none"
+        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <span>系统分享</span>
+  </button>
+  <button type="button" class="share-btn copy article-copy" id="copy-link"
+    data-copy-scope="article" aria-label="复制文章链接">
+    <Icon name="link" /><span class="share-text">复制链接</span>
+  </button>
+  <span class="share-status" id="share-status" role="status"></span>
+</div>

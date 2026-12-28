@@ -1,0 +1,65 @@
+---
+import { postHref } from '../utils/posts';
+import Icon from './Icon.astro';
+import { groupHref, tagTitle, type ListingPost } from '../utils/listing';
+import { imageSet, imageSize, imageUrl } from '../utils/reader';
+
+interface Props {
+  post: ListingPost;
+  featured?: boolean;
+  hidden?: boolean;
+}
+
+const { post, featured = false, hidden = false } = Astro.props;
+const { title, date, slug, cover, categories, tags, minutes, description } = post;
+const href = postHref(slug);
+const thumbnail = cover ? imageUrl(cover, 360) : '';
+const dimensions = thumbnail ? imageSize(cover) : undefined;
+const wide = dimensions && dimensions.width > 2.5 * dimensions.height;
+const labels = tags.filter(tag => !categories.includes(tag) && !/^y\d{4}$/.test(tag)).slice(0, 3);
+const attributes = featured ? {} : {
+  'data-slug': slug,
+  'data-year': date.slice(0, 4),
+  'data-cats': JSON.stringify(categories),
+  'data-tags': JSON.stringify(tags),
+  'data-original': tags.includes('原创') ? '1' : '0',
+};
+---
+
+<article class={featured ? 'feature' : 'row'} hidden={hidden} {...attributes}>
+  {thumbnail && (
+    <a class="thumb" href={href} tabindex="-1" aria-hidden="true">
+      <img
+        alt={title}
+        src={thumbnail}
+        srcset={imageSet(cover, [360, 660])}
+        sizes="(max-width: 600px) 48vw, 280px"
+        width={dimensions?.width}
+        height={dimensions?.height}
+        decoding="async"
+        loading={featured ? 'eager' : 'lazy'}
+        data-wide={wide ? '' : undefined}
+      />
+    </a>
+  )}
+  <div class={featured ? 'feature-copy' : 'row-text'}>
+    <div class="meta">
+      {categories.map(name => <a href={groupHref('categories', name)}>{name}</a>)}
+      {featured ? (
+        <span>{minutes} 分钟阅读</span>
+      ) : (
+        <>
+          <time datetime={date}>{date.replaceAll('-', '.')}</time>
+          <span><Icon name="clock" />{minutes} 分钟</span>
+        </>
+      )}
+    </div>
+    <h3><a href={href}>{title}</a></h3>
+    {!featured && description && <p>{description}</p>}
+    {!featured && labels.length > 0 && (
+      <div class="tags">
+        {labels.map(tag => <a href={groupHref('tags', tag)}>#{tagTitle(tag)}</a>)}
+      </div>
+    )}
+  </div>
+</article>

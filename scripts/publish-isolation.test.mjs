@@ -1,0 +1,211 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+
+const importer = 'obsidian-publish.mjs';
+const cli = 'inkwell.mjs';
+const ai = 'ai-preprocess.mjs';
+const lint = 'lint-md.mjs';
+const isolated = ['--skip-ai', '--skip-webhook'];
+const optIn = '\uFEFF---\r\ntitle: Lunar Orchard\r\npublished: true\r\ndraft: false\r\n---\r\n#Moon\r\n';
+const legacy = '---\ntitle: Cedar Kite\ndate: 2020-06-03\n---\n#Kite\n';
+const confidential = '---\ntitle: CANARY\npublished: false\n---\n#CANARY\n';
+
+function fixture(t) {
+  const root = fs.mkdtempSync(path.join(import.meta.dirname, '.inkwell-test-'));
+  t.after(() => {
+    assert.equal(path.dirname(fs.realpathSync(root)), fs.realpathSync(import.meta.dirname));
+    assert.ok(path.basename(root).startsWith('.inkwell-test-'));
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  function put(name, data) {
+    const file = path.join(root, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, data);
+    return file;
+  }
+
+  for (const name of [importer, cli, ai, lint, 'post-source.mjs']) {
+    put('scripts/' + name, fs.readFileSync(path.join(import.meta.dirname, name)));
+  }
+  put('config.yml', 'content:\n  postsDir: configured\nai:\n  enabled: true\nwebhook:\n  enabled: true\n');
+  put('configured/other.md', '#ConfiguredOnly');
+  put('src/content/posts/other.md', '#DefaultOnly');
+
+  function run(script, args, postsDir, expected = 0) {
+    const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, npm_config_offline: 'true' };
+    if (postsDir !== undefined) env.INKWELL_POSTS_DIR = postsDir;
+    const result = spawnSync(process.execPath, ['scripts/' + script, ...args], {
+      cwd: root, env, encoding: 'utf8', timeout: 15000,
+    });
+    assert.ifError(result.error);
+    const output = result.stdout + result.stderr;
+    assert.equal(result.status, expected, output);
+    assert.doesNotMatch(output, /CANARY/);
+    return output;
+  }
+  const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+  const exists = name => fs.existsSync(path.join(root, name));
+  return { root, put, read, exists, run };
+}
+
+test('Obsidian requires an explicit boolean opt-in, preserves bytes and can run twice', t => {
+  const { root, put, read, exists, run } = fixture(t);
+  const target = path.join(root, 'selected posts');
+  put('notes/series/moon.md', optIn);
+  put('notes/CANARY-absent.md', legacy);
+  put('notes/CANARY-hidden.md', confidential);
+  put('notes/CANARY-draft.md', '---\npublished: true\ndraft: true\n---\n');
+  put('notes/CANARY-string.md', '---\npublished: "true"\n---\n');
+  put('notes/CANARY-null.md', '---\npublished: null\n---\n');
+  put('notes/CANARY-invalid.md', '---\npublished: true\ntitle: [CANARY\n---\n');
+  put('notes/CANARY-none.md', '# CANARY');
+  put('notes/CANARY-merge.md', '---\n<<: { published: true }\n---\n');
+  put('notes/CANARY-draft-string.md', '---\npublished: true\ndraft: "false"\n---\n');
+  put('notes/CANARY-private.md', '---\npublished: true\nprivate: true\n---\n');
+  put('notes/.obsidian/CANARY.md', optIn);
+
+  assert.match(run(importer, ['notes', '--dry-run'], target), /Would copy: 1/);
+  assert.equal(exists('selected posts'), false);
+  assert.match(run(importer, ['notes'], target), /Copied: 1/);
+  assert.deepEqual(fs.readdirSync(target), ['series']);
+  assert.equal(read('selected posts/series/moon.md'), optIn);
+  assert.equal(read('notes/series/moon.md'), optIn);
+  assert.equal(read('notes/CANARY-absent.md'), legacy);
+  assert.equal(read('notes/CANARY-hidden.md'), confidential);
+  assert.match(run(importer, ['notes'], target), /Copied: 0, unchanged: 1/);
+  assert.match(run(importer, ['notes/CANARY-absent.md'], target), /Copied: 0/);
+  assert.equal(exists('configured/series'), false);
+});
+
+test('conflicts stop the whole batch before copying, including in dry run', t => {
+  const { put, read, exists, run } = fixture(t);
+  put('notes/a.md', optIn);
+  put('notes/b.md', optIn);
+  put('configured/b.md', 'local edit');
+  for (const args of [['--dry-run', 'notes'], ['notes']]) {
+    assert.match(run(importer, args, undefined, 1), /conflicts.*\nb.md/);
+    assert.equal(read('configured/b.md'), 'local edit');
+    assert.equal(exists('configured/a.md'), false);
+  }
+  run(importer, ['notes/a.md']);
+  assert.equal(read('configured/a.md'), optIn);
+  run(importer, ['notes'], 'notes/nested', 1);
+  assert.equal(exists('notes/nested'), false);
+});
+
+test('read-only Git status protects both staged and unstaged deletions', t => {
+  const { root, put, run, exists } = fixture(t);
+  fs.mkdirSync(path.join(root, '.git'));
+  put('notes/a.md', optIn);
+  put('notes/b.md', optIn);
+  put('scripts/deletions.mjs', [
+    "import child from 'node:child_process';",
+    "import { syncBuiltinESMExports } from 'node:module';",
+    "import assert from 'node:assert/strict';",
+    "child.execFileSync = (file, args) => {",
+    "  assert.equal(file, 'git');",
+    "  assert.ok(args.includes('status') && args.includes('--no-optional-locks'));",
+    "  return ' D configured/a.md\\0D  configured/b.md\\0';",
+    "};",
+    "syncBuiltinESMExports();",
+    "await import('./obsidian-publish.mjs');",
+  ].join('\n'));
+  const result = run('deletions.mjs', ['notes'], undefined, 1);
+  assert.match(result, /conflicts.*\na.md\nb.md/);
+  assert.equal(exists('configured/a.md'), false);
+  assert.equal(exists('configured/b.md'), false);
+});
+
+test('a raw Obsidian folder cannot use legacy site defaults through an override', t => {
+  const { put, run, read } = fixture(t);
+  put('notes/.obsidian/marker', '');
+  put('notes/sub/CANARY.md', legacy);
+  run(ai, ['--dry-run'], 'notes/sub', 1);
+  run(cli, ['generate', '--fix', ...isolated], 'notes', 1);
+  assert.equal(read('notes/sub/CANARY.md'), legacy);
+});
+
+test('an embedded vault is rejected before building or collecting notes as legacy posts', t => {
+  const { put, run, read } = fixture(t);
+  put('mixed/library/.obsidian/marker', '');
+  put('mixed/library/CANARY.md', legacy);
+  assert.match(run(ai, ['--dry-run'], 'mixed', 1), /obsidian-publish/);
+  const output = run(cli, ['generate', '--fix', ...isolated], 'mixed', 1);
+  assert.doesNotMatch(output, /Building site|Running AI|Triggering webhooks/);
+  assert.equal(read('mixed/library/CANARY.md'), legacy);
+});
+
+test('directory links cannot redirect an import', t => {
+  const { root, put, exists, run } = fixture(t);
+  put('notes/series/moon.md', optIn);
+  fs.mkdirSync(path.join(root, 'outside'));
+  fs.symlinkSync(path.join(root, 'outside'), path.join(root, 'configured/series'), 'junction');
+  run(importer, ['notes'], undefined, 1);
+  assert.equal(exists('outside/moon.md'), false);
+});
+
+test('site inputs retain unmarked legacy posts and exclude drafts and nonpublic files', t => {
+  const { put, read, run } = fixture(t);
+  put('site/kite.md', legacy);
+  put('site/moon.mdx', optIn);
+  put('site/CANARY.md', confidential);
+  put('site/draft.md', '---\ntitle: CANARY\ndraft: true\n---\n#CANARY');
+  put('site/malformed.md', '---\ntitle: [CANARY\npublished: false\n---\n#CANARY');
+  put('site/ambiguous.md', '---\ntitle: CANARY\npublished: "false"\n---\n#CANARY');
+  put('site/private.md', '---\ntitle: CANARY\nprivate: true\n---\n#CANARY');
+  const scan = run(ai, ['--force', '--dry-run'], 'site');
+  assert.match(scan, /Cedar Kite/);
+  assert.match(scan, /Lunar Orchard/);
+  assert.match(run(cli, ['ai', '--dry-run'], 'site'), /2 eligible/);
+  assert.match(run(cli, ['export'], 'site'), /"total": 1/);
+  assert.match(run(cli, ['status'], 'site'), /1 files/);
+  run(lint, ['--fix'], 'site');
+  assert.equal(read('site/CANARY.md'), confidential);
+  assert.equal(read('site/kite.md'), legacy.replace('#Kite', '# Kite'));
+  assert.equal(read('configured/other.md'), '#ConfiguredOnly');
+});
+
+test('generate and build pass the same absolute override to lint and local tool stand-ins', t => {
+  const { root, put, read, run } = fixture(t);
+  put('selected posts/kite.md', legacy);
+  put('selected posts/CANARY.md', confidential);
+  for (const name of ['astro', 'pagefind']) {
+    put('node_modules/' + name + '/package.json', JSON.stringify({ bin: { [name]: 'stand-in.mjs' } }));
+    put('node_modules/' + name + '/stand-in.mjs',
+      "console.log('" + name + "-stub', process.argv.slice(2).join(' '), process.env.INKWELL_POSTS_DIR);");
+  }
+  for (const command of ['generate', 'build']) {
+    const output = run(cli, [command, '--fix', ...isolated], 'selected posts');
+    const expected = path.join(root, 'selected posts');
+    assert.ok(output.includes('astro-stub build ' + expected), output);
+    assert.ok(output.includes('pagefind-stub --site dist ' + expected), output);
+    assert.doesNotMatch(output, /ai-preprocess|webhook-trigger|Running AI|Triggering webhooks/);
+  }
+  assert.equal(read('selected posts/kite.md'), legacy.replace('#Kite', '# Kite'));
+  assert.equal(read('selected posts/CANARY.md'), confidential);
+  assert.equal(read('configured/other.md'), '#ConfiguredOnly');
+  assert.equal(read('src/content/posts/other.md'), '#DefaultOnly');
+});
+
+test('invalid configuration and invalid overrides fail before falling back or modifying input', t => {
+  const { put, read, run } = fixture(t);
+  for (const dir of [' ', 'missing', 'configured/other.md']) {
+    const result = run(cli, ['generate', '--fix', ...isolated], dir, 1);
+    assert.doesNotMatch(result, /Running Markdown|Building site/);
+  }
+  run(ai, ['--dry-run'], 'missing', 1);
+  put('config.yml', 'content:\n  postsDir: null\n');
+  run(lint, ['--fix'], undefined, 1);
+  put('config.yml', 'content: [CANARY');
+  run(cli, ['generate', ...isolated], undefined, 1);
+  run(lint, ['--fix'], undefined, 1);
+  assert.equal(read('src/content/posts/other.md'), '#DefaultOnly');
+  assert.equal(read('configured/other.md'), '#ConfiguredOnly');
+  put('config.yml', '{}');
+  run(lint, ['--fix']);
+  assert.equal(read('src/content/posts/other.md'), '# DefaultOnly');
+});

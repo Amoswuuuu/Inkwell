@@ -1,0 +1,55 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Icon from './Icon.astro';
+import ReaderToc from './ReaderToc.astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+const { headings } = Astro.props;
+---
+
+<div class="reader-bar" data-pagefind-ignore="all" role="group" aria-label="移动端阅读工具">
+  <button type="button" class="reader-bar-action" id="open-toc" aria-label="打开文章目录"
+    aria-haspopup="dialog" aria-controls="mobile-toc" hidden={!headings.length}>
+    <Icon name="list" /><span>目录</span>
+  </button>
+  <span id="current"></span>
+  <button type="button" class="reader-bar-action reader-aa" id="settings" aria-label="阅读设置"
+    aria-haspopup="dialog" aria-controls="mobile-settings">
+    <span aria-hidden="true">Aa</span>
+  </button>
+  <button type="button" class="reader-bar-action copy" data-copy-scope="section"
+    aria-label="复制文章链接" title="复制文章链接">
+    <Icon name="link" />
+  </button>
+</div>
+
+<dialog id="mobile-toc" class="reader-sheet" data-pagefind-ignore="all" aria-labelledby="mobile-toc-title" hidden={!headings.length}>
+  <div class="sheet-title">
+    <span id="mobile-toc-title">文章目录</span>
+    <button type="button" class="reader-tool" id="hide-toc" aria-label="关闭目录"><Icon name="x" /></button>
+  </div>
+  <ReaderToc headings={headings} />
+</dialog>
+
+<dialog id="mobile-settings" class="reader-sheet" data-pagefind-ignore="all" aria-labelledby="mobile-settings-title">
+  <div class="sheet-title">
+    <span id="mobile-settings-title">阅读设置</span>
+    <button type="button" class="reader-tool" id="hide-settings" aria-label="关闭设置"><Icon name="x" /></button>
+  </div>
+  <div class="mobile-setting-group">
+    <div class="mobile-setting-label"><span>正文字号</span><output id="mobile-size">19</output></div>
+    <div class="mobile-size-row" role="group" aria-label="调整正文字号">
+      <button type="button" id="size-minus" aria-label="减小字号">A−</button>
+      <button type="button" id="size-reset">复位</button>
+      <button type="button" id="size-plus" aria-label="增大字号">A＋</button>
+    </div>
+  </div>
+  <div class="mobile-reading-actions">
+    <button type="button" id="mobile-focus" data-reading-action="focus" aria-pressed="false">
+      <Icon name="book" /><span>进入专注阅读</span>
+    </button>
+  </div>
+</dialog>
+<button type="button" id="exit" data-pagefind-ignore="all" hidden><Icon name="x" /><span>退出专注阅读</span></button>

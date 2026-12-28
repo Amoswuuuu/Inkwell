@@ -1,0 +1,134 @@
+---
+import Icon from './Icon.astro';
+import GroupIcon from './GroupIcon.astro';
+import { SITE } from '../config';
+import { groupHref, tagTitle, type ListingData } from '../utils/listing';
+import { imageUrl } from '../utils/reader';
+
+interface Props {
+  sidebar: ListingData['sidebar'];
+}
+
+const { categories, tags, postCount, totalChars, lastPostDate } = Astro.props.sidebar;
+const { author, avatar, social, siteInfo, startDate } = SITE;
+const avatarSize = Math.min(96, Math.max(32, Math.round(avatar.size)));
+const avatarUrl = imageUrl(author.avatar, avatarSize * 2);
+const age = Math.floor((Date.now() - Date.parse(startDate)) / 86400000);
+const stats = [
+  { label: '已运行', value: `${age.toLocaleString('zh-CN')} 天`, show: siteInfo.showRuntime && age >= 0, start: startDate },
+  { label: '文章', value: `${postCount} 篇`, show: siteInfo.showPostCount },
+  { label: '标签', value: `${tags.length} 个`, show: siteInfo.showTagCount },
+  { label: '总字数', value: totalChars.toLocaleString('zh-CN'), show: siteInfo.showWordCount },
+  { label: '建站日期', value: startDate, show: siteInfo.showStartDate && startDate },
+  { label: '最新文章', value: lastPostDate, show: siteInfo.showLastUpdated && lastPostDate },
+].filter(stat => stat.show);
+
+function profileUrl(domain: string, value: string) {
+  if (value.startsWith('https://') || value.startsWith('http://')) return value;
+  const username = value.replace(/^@/, '');
+  return `https://${domain}/${encodeURIComponent(username)}`;
+}
+---
+
+<aside class="sidebar" aria-label="博主与分类">
+  <section class="author">
+    <div class="identity">
+      {avatarUrl && (
+        <a href="/about/">
+          <img
+            src={avatarUrl}
+            alt={author.name}
+            width={avatarSize}
+            height={avatarSize}
+            data-shape={avatar.shape}
+            data-border={avatar.border}
+            decoding="async"
+          />
+        </a>
+      )}
+      <div>
+        <h2><a href="/about/">{author.name}</a></h2>
+        {author.bio && <p>{author.bio}</p>}
+      </div>
+    </div>
+    <div class="stats">
+      <a href="/archives/"><b>{postCount}</b> 文章</a>
+      <a href="/categories/"><b>{categories.length}</b> 分类</a>
+      <a href="/tags/"><b>{tags.length}</b> 标签</a>
+    </div>
+    <div class="social-links">
+      {social.github && (
+        <a class="social-btn" href={profileUrl('github.com', social.github)} target="_blank" rel="noopener" title="GitHub" aria-label="GitHub">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+        </a>
+      )}
+      {social.twitter && (
+        <a class="social-btn" href={profileUrl('twitter.com', social.twitter)} target="_blank" rel="noopener" title="Twitter / X" aria-label="Twitter / X">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        </a>
+      )}
+      {social.email && (
+        <a class="social-btn" href={`mailto:${social.email.replace(/^mailto:/i, '')}`} title="电子邮件" aria-label="电子邮件">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+        </a>
+      )}
+      <a class="social-btn" href="/rss.xml" title="RSS" aria-label="订阅 RSS"><Icon name="rss" /></a>
+    </div>
+  </section>
+
+  {categories.length > 0 && (
+    <section>
+      <h2>
+        <Icon name="folder" />文章分类
+        <a href="/categories/" aria-label={`查看全部 ${categories.length} 个分类`}>
+          全部 {categories.length}<Icon name="chevron" />
+        </a>
+      </h2>
+      <div class="cats">
+        {categories.slice(0, 6).map(({ name, count }) => (
+          <a href={groupHref('categories', name)}>
+            <GroupIcon kind="categories" name={name} />{name}<span>{count}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {tags.length > 0 && (
+    <section>
+      <h2>
+        <Icon name="tag" />标签
+        <a href="/tags/" aria-label={`查看全部 ${tags.length} 个标签`}>
+          全部 {tags.length}<Icon name="chevron" />
+        </a>
+      </h2>
+      <div class="cloud">
+        {tags.slice(0, 12).map(({ name, count }) => (
+          <a href={groupHref('tags', name)}>{tagTitle(name)}<sup>{count}</sup></a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {(stats.length > 0 || siteInfo.showBusuanzi) && (
+    <section>
+      <h2><Icon name="info" />站点信息</h2>
+      <dl>
+        {stats.map(stat => (
+          <>
+            <dt>{stat.label}</dt>
+            <dd data-start={stat.start}>{stat.value}</dd>
+          </>
+        ))}
+        {siteInfo.showBusuanzi && (
+          <>
+            <dt>访问量</dt>
+            <dd id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv">—</span> 次</dd>
+            <dt>访客数</dt>
+            <dd id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv">—</span> 人</dd>
+          </>
+        )}
+      </dl>
+    </section>
+  )}
+</aside>

@@ -8,7 +8,7 @@
 #   3. 推送代码后 CDN 自动生效
 
 name: Inkwell
-version: 1.0.0
+version: 2.0.0
 
 # CDN 加速域名（修改为你在 cnb.cool 创建的域名）
 domains:

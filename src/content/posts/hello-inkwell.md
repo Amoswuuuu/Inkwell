@@ -2,7 +2,8 @@
 title: Welcome to Inkwell! 👋
 date: 2024-06-01
 updated: 2024-06-15
-cover: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/006.jpg
+cover: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/011.jpg
+featured: true
 categories:
   - 教程
 tags:
@@ -24,7 +25,7 @@ license: MIT
 
 ### 1. 人类阅读体验 (Human Experience)
 Inkwell 的界面摒弃了多余的修饰，回归到文字内容本身。阅读体验上：
-* **Zen Mode (禅定模式)**：文章页面支持一键/按 `Esc` 键进入全屏阅读模式，消除所有干扰。
+* **专注阅读**：点击文章标题下方的「阅读模式」，按 `Esc` 返回普通视图。
 * **完美的排版约束**：内置了经过微调的 `Prose` 样式包，在行高、字体间距上寻找完美平衡。
 
 ### 2. AI 原生 (AI Native)

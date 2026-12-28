@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
+import { imageUrl } from '../utils/reader';
 import { SITE } from '../config';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import GiscusComments from '../components/GiscusComments.astro';
@@ -14,10 +15,10 @@ if (!aboutPage) {
 const { Content } = await render(aboutPage);
 ---
 
-<BaseLayout title={aboutPage.data.title} description={aboutPage.data.description}>
-  <div class="page-wrap">
+<BaseLayout kind="info" title={aboutPage.data.title} description={aboutPage.data.description}>
+  <div class="wrap narrow info page-wrap">
     <div class="about-hero">
-      <img class="about-avatar" src={SITE.author.avatar} alt={SITE.author.name} loading="lazy" decoding="async" fetchpriority="low" />
+      <img class="about-avatar" src={imageUrl(SITE.author.avatar, 250)} alt={SITE.author.name} loading="lazy" decoding="async" fetchpriority="low" />
       <div class="about-info">
         <h1 class="about-name">{SITE.author.name}</h1>
         <p class="about-bio">{SITE.author.bio}</p>
@@ -45,69 +46,3 @@ const { Content } = await render(aboutPage);
     <GiscusComments />
   </div>
 </BaseLayout>
-
-<style>
-  .page-wrap { max-width: 780px; margin: 0 auto; padding: 48px 24px 80px; }
-
-  .about-hero {
-    display: flex;
-    align-items: center;
-    gap: 32px;
-    margin-bottom: 48px;
-    padding: 32px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-  }
-  .about-avatar {
-    width: 96px; height: 96px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 4px solid var(--accent-soft);
-    flex-shrink: 0;
-  }
-  .about-name {
-    font-family: var(--font-serif);
-    font-size: 26px;
-    font-weight: 700;
-    color: var(--text-primary);
-    margin-bottom: 8px;
-  }
-  .about-bio {
-    font-size: 14px;
-    color: var(--text-meta);
-    line-height: 1.6;
-    white-space: pre-line;
-    margin-bottom: 14px;
-  }
-  .about-social { display: flex; gap: 10px; flex-wrap: wrap; }
-  .social-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 14px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    font-size: 13px;
-    color: var(--text-meta);
-    transition: all .2s;
-  }
-  .social-link:hover { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
-
-  .about-content {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-card);
-    padding: 36px 40px;
-  }
-
-  @media (max-width: 640px) {
-    .page-wrap { padding: 32px 16px 60px; }
-    .about-hero { flex-direction: column; text-align: center; padding: 24px; gap: 20px; }
-    .about-social { justify-content: center; }
-    .about-content { padding: 24px 18px; }
-  }
-</style>

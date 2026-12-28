@@ -1,0 +1,58 @@
+---
+import { SITE } from '../config';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollectionGroups } from '../utils/collections';
+import type { GroupKind } from '../utils/listing';
+import CollectionToolbar from './CollectionToolbar.astro';
+import GroupIcon from './GroupIcon.astro';
+
+interface Props {
+  kind: GroupKind;
+}
+
+const { kind } = Astro.props;
+const categories = kind === 'categories';
+const variant = categories ? 'category' : 'tag';
+const label = categories ? '分类' : '标签';
+const { items, peak, postCount } = await getCollectionGroups(kind);
+---
+
+<BaseLayout kind="collections" title={label} description={`${SITE.title} 全部文章${label}，共 ${items.length} 个${label}。`}>
+  <div class={`wrap collections-page collections-taxonomy collections-taxonomy--${variant}`} data-collections="taxonomy">
+    <header class="collections-heading">
+      <div><h1>{categories ? '文章分类' : '标签索引'}</h1></div>
+      <dl>
+        <div><dt>{label}</dt><dd>{items.length}</dd></div>
+        <div><dt>文章</dt><dd>{postCount}</dd></div>
+      </dl>
+    </header>
+    <CollectionToolbar kind={kind} count={items.length} />
+    <div class={`collections-grid collections-grid--${variant}`} id="taxonomy-results" data-taxonomy-grid>
+      {items.map(group => (
+        <article class={`collections-group collections-group--${variant}`} data-taxonomy-item
+          data-name={group.title} data-key={group.name} data-count={group.count}
+          data-latest={group.latest} data-hue={group.hue}
+          style={`--group-strength:${(group.count / peak).toFixed(3)}`}>
+          <div class="collections-group-head">
+            <span class="collections-group-icon"><GroupIcon kind={kind} name={group.title} /></span>
+            <div>
+              <h2><a href={group.href}>{group.title}</a></h2>
+              <p>
+                {group.count} 篇文章<span aria-hidden="true"> · </span>
+                <time datetime={group.latest}>更新至 {group.latest}</time>
+              </p>
+            </div>
+            <a class="collections-group-arrow" href={group.href} aria-label={`查看${group.title}全部文章`}>→</a>
+          </div>
+          <div class="collections-group-meter" aria-hidden="true"><i></i></div>
+          {categories && (
+            <ul>{group.previews.map(post => <li><a href={post.href}>{post.title}</a></li>)}</ul>
+          )}
+        </article>
+      ))}
+      <p class="collections-empty" data-collection-empty hidden={items.length > 0}>
+        {items.length ? `没有匹配的${label}。` : `暂无${label}。`}
+      </p>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,11 +1,6 @@
 import fs from 'fs';
-import { resolve, join } from 'path';
-import { fileURLToPath } from 'url';
-import yaml from 'js-yaml';
-import { dirname } from 'path';
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(__dirname, '..');
+import { relative } from 'node:path';
+import { ROOT, markdownFiles, publicPost, readSiteConfig, resolvePostsDir } from './post-source.mjs';
 
 const COLORS = {
   reset: '\x1b[0m',
@@ -23,47 +18,15 @@ function log(msg, color = COLORS.cyan) {
 const args = process.argv.slice(2);
 const autoFix = args.includes('--fix');
 
-const configPath = join(ROOT, 'config.yml');
-let postsDir = './src/content/posts';
-try {
-  const raw = yaml.load(fs.readFileSync(configPath, 'utf-8'));
-  if (raw?.content?.postsDir) postsDir = raw.content.postsDir;
-} catch (e) {
-  log(`Warning: Could not read config.yml: ${e.message}`, COLORS.yellow);
-}
-
-const postsPath = resolve(ROOT, postsDir);
-
-if (!fs.existsSync(postsPath)) {
-  log(`Posts directory not found: ${postsPath}`, COLORS.red);
-  process.exit(1);
-}
-
-function getMdFiles(dir, base = '') {
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const files = [];
-  for (const entry of entries) {
-    const full = join(dir, entry.name);
-    const rel = base ? `${base}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) {
-      if (!entry.name.startsWith('_')) {
-        files.push(...getMdFiles(full, rel));
-      }
-    } else if (entry.name.endsWith('.md') && !entry.name.startsWith('_')) {
-      files.push(full);
-    }
-  }
-  return files;
-}
-
-const mdFiles = getMdFiles(postsPath);
-log(`Scanning ${mdFiles.length} Markdown files for anomalies...`);
+const postsPath = resolvePostsDir(readSiteConfig());
+const mdFiles = markdownFiles(postsPath, { mdx: false });
 
 let issuesFound = 0;
 let filesFixed = 0;
 
 for (const filePath of mdFiles) {
   let content = fs.readFileSync(filePath, 'utf-8');
+  if (!publicPost(content)) continue;
   const original = content;
   const issues = [];
   
@@ -115,7 +78,7 @@ for (const filePath of mdFiles) {
   }
 
   if (issues.length > 0) {
-    console.log(`\n📄 ${COLORS.yellow}${filePath.replace(ROOT, '.')}${COLORS.reset}`);
+    console.log(`\n📄 ${COLORS.yellow}${relative(ROOT, filePath)}${COLORS.reset}`);
     issues.forEach(msg => console.log(`  - ${COLORS.red}${msg}${COLORS.reset}`));
     issuesFound += issues.length;
 
