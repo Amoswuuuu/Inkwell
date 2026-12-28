@@ -1,6 +1,6 @@
 # ✒️ Inkwell 2.0.0
 
-[English](./README.md) | **中文文档**
+[English](./README.md) | **中文文档** · [更新记录](./CHANGELOG.zh-CN.md) · [从 1.x 升级](#从-1x-升级)
 
 **人可读，机可解。**
 
