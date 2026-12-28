@@ -3,7 +3,9 @@ title: 数学公式渲染测试
 date: 2024-01-25
 tags: [y2024, math, latex]
 description: 测试 Inkwell 主题的 KaTeX 数学公式渲染功能。
-heroImage: https://images.unsplash.com/photo-1509228468518-180dd4864904?w=1200
+categories: [写作]
+featured: true
+cover: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/006.jpg
 ---
 
 Inkwell 支持使用 KaTeX 渲染数学公式。

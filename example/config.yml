@@ -1,18 +1,18 @@
 # ===========================================
 # Inkwell 主题配置示例
 # ===========================================
-# Fork Inkwell 后，复制此文件到项目根目录，重命名为 config.yml
-# 然后修改为你自己的站点信息
+# 在新的 2.0 副本中使用，具体步骤见 example/README.md。
 # ===========================================
 
 site:
   title: "My Inkwell Blog"
   subtitle: '记录生活，分享思考'
   description: 一个使用 Inkwell 主题的博客
-  url: https://yourusername.github.io/Inkwell
+  url: https://example.org
   startDate: '2024-01-01'
   timezone: Asia/Shanghai
   heroImage: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/006.jpg
+  alternateHeroImage: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/007.jpg
   postsPerPage: 10
   travellings: ''
 
@@ -21,7 +21,7 @@ author:
   bio: |
     博主简介
     热爱技术，喜欢折腾
-  avatar: https://your-avatar-url.com/avatar.jpg
+  avatar: /logo.svg
   language: zh-CN
 
 avatar:
@@ -42,15 +42,15 @@ stats:
     websiteId: ''
 
 social:
-  github: your-github-username
+  github: ''
   twitter: ""
-  email: your@email.com
+  email: ''
 
 giscus:
-  repo: your-github-username/your-repo
-  repoId: your-repo-id
+  repo: ''
+  repoId: ''
   category: Announcements
-  categoryId: your-category-id
+  categoryId: ''
   lang: zh-CN
 
 siteInfo:
@@ -61,6 +61,7 @@ siteInfo:
   showWordCount: true
   showStartDate: true
   showLastUpdated: true
+  showBusuanzi: false
 
 footer:
   showPoweredBy: true
@@ -81,6 +82,8 @@ navLinks:
     label: 归档
   - href: /categories
     label: 分类
+  - href: /tags
+    label: 标签
   - href: /friends
     label: 友链
   - href: /about
@@ -90,7 +93,7 @@ dateFormat: YYYY-MM-DD
 timeFormat: HH:mm:ss
 
 content:
-  postsDir: src/content/posts
+  postsDir: example/posts
 
 post:
   listStyle: card
@@ -110,8 +113,8 @@ license:
 # AI 摘要配置（可选）
 # ===========================================
 # ai:
-#   enabled: true
-#   provider: anthropic
+#   enabled: false
+#   provider: openai
 #   providers:
 #     openai:
 #       apiKey: ${OPENAI_API_KEY}

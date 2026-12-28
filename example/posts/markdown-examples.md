@@ -3,7 +3,9 @@ title: Markdown 写作示例
 date: 2024-01-20
 tags: [y2024, markdown, tutorial]
 description: 展示 Inkwell 主题支持的 Markdown 语法和扩展功能。
-heroImage: https://images.unsplash.com/photo-1455390582262-044cdead277a?w=1200
+categories: [写作]
+featured: true
+cover: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/007.jpg
 ---
 
 这是一篇展示 Markdown 写作功能的示例文章。
@@ -55,7 +57,7 @@ print([fibonacci(i) for i in range(10)])
 
 | 功能 | 状态 | 说明 |
 |------|------|------|
-| 搜索 | ✅ | Pagefind 全局搜索 |
+| 搜索 | ✅ | 章节搜索，另提供独立的 Pagefind 索引 |
 | 评论 | ✅ | Giscus 集成 |
 | AI 摘要 | ✅ | 多 Provider 支持 |
 | 暗色模式 | ✅ | 自动/手动切换 |

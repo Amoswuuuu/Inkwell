@@ -1,69 +1,31 @@
-# Inkwell 示例内容
+# Inkwell 2.0 示例站点
 
-此目录包含 Inkwell 主题的示例内容，用于 GitHub Pages 预览和演示。
+项目根目录的默认配置会展示四篇文章，包括中英文手册和排版示例。这里另备三篇短文，用于体验卡片首页、跨文章双链和数学公式。
 
-## 内容结构
+## 本地预览
 
-```
-example/
-├── config.yml      # 配置示例
-├── posts/          # 示例文章
-│   ├── hello-world.md
-│   ├── markdown-examples.md
-│   └── math-formulas.md
-└── pages/          # 示例页面
-    ├── about.md
-    └── friends.md
-```
-
-## 使用方法
-
-### 方式一：预览主题
-
-1. Fork 此仓库
-2. 将 `example/` 下的文件复制到项目对应目录
-3. 启用 GitHub Pages 查看效果
-
-### 方式二：CDN 加速
-
-部署到 GitHub Pages 后，可通过以下方式加速：
-
-- **jsDelivr CDN**: `https://cdn.jsdelivr.net/gh/your-github-user/your-repo-name@gh-pages/`
-- **cnb.cool**: 配置 `cnb.yml` 使用 cnb.cool CDN
-
-### 方式三：本地预览
+先在一个全新的 Inkwell 2.0 副本中操作。使用 Node.js 22.12.0 或更高版本，在项目根目录安装依赖。
 
 ```bash
-# 复制示例配置
-cp example/config.yml config.yml
-
-# 复制示例内容
-cp -r example/posts/src/content/posts/
-cp -r example/pages/src/content/pages/
-
-# 安装依赖
-npm install
-
-# 启动开发
-npm run dev
+npm ci
 ```
 
-## 部署到 GitHub Pages
+直接体验默认站点时，可以跳过下面两项。想看三篇短文时，在这个新副本中完成两项替换。
 
-1. Fork 此仓库
-2. 进入 **Settings → Pages**
-3. Source 选择 **GitHub Actions**
-4. 推送代码后自动部署
-5. 访问 `https://yourusername.github.io/Inkwell/`
+1. 将 `example/config.yml` 复制到根目录作为 `config.yml`。文件中的 `content.postsDir` 指向 `example/posts`，请清除当前终端中已有的 `INKWELL_POSTS_DIR` 覆盖值。
+2. 将 `example/pages/about.md` 和 `example/pages/friends.md` 复制到 `src/content/pages/` 对应位置。
 
-## CDN 加速
+在项目根目录执行静态构建和预览。
 
-### jsDelivr
-
-```
-https://cdn.jsdelivr.net/gh/your-github-user/your-repo-name@gh-pages/
+```bash
+npm run build -- --skip-ai --skip-webhook
+npm run preview
 ```
 
-### cnb.cool
+打开 `http://localhost:4321/`。示例站应有三篇文章和两个分类。搜索“傅里叶变换”可以进入公式文章。在欢迎文章里点击“代码示例”，可以跳到另一篇文章的代码块。
 
-配置 `cnb.yml` 中的 `domains` 为你的域名。
+## 用于自己的站点
+
+将 `site.url` 改为实际域名根地址，设置作者资料，并将 `content.postsDir` 改为自己的公开文章目录。准备公开的资源放在 `public/`。重新构建后，静态文件位于 `dist/`。
+
+使用 GitHub Pages 时需自行设置构建与发布流程。仓库自带的 GitHub Actions 工作流用于同步到 CNB。域名子路径托管、旧文章迁移、第三方服务和发布前检查见[中文手册](../README.zh-CN.md)。

@@ -1,21 +1,10 @@
 ---
 title: 友链
-description: 友链页面
-icon: users
+description: 本站使用的开源项目
+icon: link
 ---
 
-## 主题推荐
+## 建站与写作
 
-- **Astro** - 现代静态站点框架
-- **Tailwind CSS** - 实用优先的 CSS 框架
-- **Pagefind** - 静态站点搜索解决方案
-
-## 技术博客
-
-- **Vercel** - 前端云平台
-- **Cloudflare** - CDN 与边缘计算
-- **GitHub** - 代码托管平台
-
-## 的朋友们
-
-欢迎添加你的链接！
+- Astro | https://astro.build/assets/press/astro-icon-light-gradient.svg | https://astro.build/ | 生成静态页面的内容框架
+- Inkwell | /logo.svg | https://github.com/Amoswuuuu/Inkwell | 支持 Markdown 和 MDX 的开源博客主题
