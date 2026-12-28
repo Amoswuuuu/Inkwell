@@ -11,6 +11,14 @@ interface Props {
 
 const { categories, tags, postCount, totalChars, lastPostDate } = Astro.props.sidebar;
 const { author, avatar, social, siteInfo, startDate } = SITE;
+const snapshot = siteInfo.busuanziSnapshot;
+const siteCounters = [
+  { label: '访问量', metric: 'site_pv', unit: '次', value: snapshot?.sitePv },
+  { label: '访客数', metric: 'site_uv', unit: '人', value: snapshot?.siteUv },
+];
+const capturedAt = snapshot && new Date(snapshot.capturedAt).toLocaleString('sv-SE', {
+  timeZone: SITE.timezone, dateStyle: 'short', timeStyle: 'short',
+});
 const avatarSize = Math.min(96, Math.max(32, Math.round(avatar.size)));
 const avatarUrl = imageUrl(author.avatar, avatarSize * 2);
 const age = Math.floor((Date.now() - Date.parse(startDate)) / 86400000);
@@ -133,19 +141,18 @@ function profileUrl(domain: string, value: string) {
             <dd data-start={stat.start}>{stat.value}</dd>
           </div>
         ))}
-        {siteInfo.showBusuanzi && (
-          <>
-            <div class="site-info-pair">
-              <dt>访问量</dt>
-              <dd data-counter="site_pv" data-unit="次" data-state="error" role="status">暂不可用</dd>
-            </div>
-            <div class="site-info-pair">
-              <dt>访客数</dt>
-              <dd data-counter="site_uv" data-unit="人" data-state="error" role="status">暂不可用</dd>
-            </div>
-          </>
-        )}
+        {siteInfo.showBusuanzi && siteCounters.map(({ label, metric, unit, value }) => (
+          <div class="site-info-pair">
+            <dt>{label}</dt>
+            <dd data-counter={metric} data-unit={unit} data-state={snapshot ? 'cached' : 'idle'}
+              aria-describedby="counter-as-of" role="status">{snapshot ? `${value} ${unit}` : '—'}</dd>
+          </div>
+        ))}
       </dl>
+      {siteInfo.showBusuanzi && (
+        <time id="counter-as-of" data-counter-as-of data-zone={SITE.timezone} hidden={!snapshot}
+          datetime={snapshot?.capturedAt}>{capturedAt && `截至 ${capturedAt}`}</time>
+      )}
     </section>
   )}
 </aside>

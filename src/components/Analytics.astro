@@ -54,5 +54,6 @@ const { counters } = Astro.props;
 )}
 
 {counters && SITE.siteInfo.showBusuanzi && (
-  <script is:inline defer src={`/ui/counters.js?v=${version}`}></script>
+  <script is:inline defer src={`/ui/counters.js?v=${version}`}
+    data-counter-host={SITE.siteInfo.busuanziSnapshot ? new URL(SITE.url).hostname : undefined}></script>
 )}

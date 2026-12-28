@@ -104,6 +104,7 @@ interface SiteInfoSection {
   showStartDate: boolean;
   showLastUpdated: boolean;
   showBusuanzi: boolean;
+  busuanziSnapshot?: { sitePv: number; siteUv: number; capturedAt: string };
 }
 
 interface FooterLink {
@@ -233,6 +234,23 @@ function pageSize(value: unknown, keyPath: string): number {
   }
 
   return value;
+}
+
+function parseBusuanziSnapshot(value: unknown): SiteInfoSection['busuanziSnapshot'] {
+  if (value == null) return undefined;
+  const key = 'siteInfo.busuanziSnapshot';
+  const { sitePv, siteUv, capturedAt } = expectRecord(value, key);
+  if (typeof sitePv !== 'number' || !Number.isSafeInteger(sitePv) ||
+      typeof siteUv !== 'number' || !Number.isSafeInteger(siteUv) || siteUv < 0 || sitePv < siteUv) {
+    throw new Error(`Invalid config.yml: "${key}" requires integer counts with sitePv >= siteUv >= 0.`);
+  }
+  const iso = capturedAt instanceof Date ? capturedAt.toISOString() : expectString(capturedAt, key + '.capturedAt');
+  const time = Date.parse(iso);
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(iso) ||
+      !Number.isFinite(time) || time <= 0 || time > Date.now()) {
+    throw new Error(`Invalid config.yml: "${key}.capturedAt" must be a past ISO timestamp with a time zone.`);
+  }
+  return { sitePv, siteUv, capturedAt: new Date(time).toISOString() };
 }
 
 function expectStringRecord(value: unknown, keyPath: string): Record<string, string> {
@@ -445,6 +463,7 @@ function validateConfig(value: unknown): AppConfig {
       showStartDate: typeof siteInfoRaw.showStartDate === 'boolean' ? siteInfoRaw.showStartDate : true,
       showLastUpdated: typeof siteInfoRaw.showLastUpdated === 'boolean' ? siteInfoRaw.showLastUpdated : true,
       showBusuanzi: typeof siteInfoRaw.showBusuanzi === 'boolean' ? siteInfoRaw.showBusuanzi : false,
+      busuanziSnapshot: siteInfoRaw.showBusuanzi === true ? parseBusuanziSnapshot(siteInfoRaw.busuanziSnapshot) : undefined,
     },
     footer: {
       showPoweredBy: typeof footerRaw.showPoweredBy === 'boolean' ? footerRaw.showPoweredBy : true,

@@ -1,10 +1,10 @@
-# ✒️ Inkwell 2.1.0
+# ✒️ Inkwell 2.1.1
 
 [English](./README.md) | **中文文档** · [更新记录](./CHANGELOG.zh-CN.md) · [从 1.x 升级](#从-1x-升级)
 
 **人可读，机可解。**
 
-Inkwell 2.1.0 是基于 Astro 6 的 Markdown、MDX 博客主题。读者可以从搜索结果直达章节，也可以从首页接着读。工具可以通过静态索引读取同一批公开文章。
+Inkwell 2.1.1 是基于 Astro 6 的 Markdown、MDX 博客主题。读者可以从搜索结果直达章节，也可以从首页接着读。工具可以通过静态索引读取同一批公开文章。
 
 <p align="center">
   <img src="docs/screenshots/home_light.png" width="49%" alt="Inkwell 浅色主页" />
@@ -13,12 +13,30 @@ Inkwell 2.1.0 是基于 Astro 6 的 Markdown、MDX 博客主题。读者可以�
 
 ---
 
+## 2.1.1 计数器补丁
+
+启用 `siteInfo.showBusuanzi` 后，每页发起一次计数请求。浏览器将同一次返回的访问量和访客数成对保存，按路径单独保存每篇文章的阅读量。统计服务超时、报错或返回无效数据时，页面会显示历史读数和采集时间。收到有效响应后自动切回实时数字。只有服务故障且没有历史读数时，才显示“暂不可用”。
+
+要让首次访问的读者在服务中断时也看到站点统计，可将本站同一次真实读数填入 `config.yml` 的 `siteInfo.busuanziSnapshot`。用非负安全整数填写 `sitePv` 和 `siteUv`，访问量应大于或等于访客数。给 `capturedAt` 填写带时区的 ISO 8601 采集时间，并用引号包裹。构建时会把这组数据写入页面，浏览器有更新记录时优先采用。更新这组首访数据需要重新构建。历史读数无法补记故障期间的访问。
+
+配置快照后，只有与 `site.url` 主机名相同的页面才请求实时统计。其他域名上的预览保留站点快照，避免把预览地址的计数当作正式读数。
+
+```yaml
+siteInfo:
+  showBusuanzi: false
+  # 可选：用本域名同一次真实读数替换下方注释占位。
+  # busuanziSnapshot:
+  #   sitePv: <实际站点访问量>
+  #   siteUv: <实际访客数>
+  #   capturedAt: "YYYY-MM-DDTHH:mm:ss+08:00"
+```
+
 ## 2.1.0 功能与迁移
 
 - 首页默认背景为 `/landscapes/043.webp`。选图器内置５６张本地图片，从 `/landscapes/001.webp` 到 `/landscapes/056.webp`，并纳入站点自定义的 `site.heroImage`、`site.alternateHeroImage`。浏览器允许本地存储时会记住选择。“恢复默认”回到站点配置的主背景，随附配置为０４３号图。
 - 侧栏先显示１２个标签，其余标签可原位展开，也可点“全部”进入 `/tags/`。构建按公开文章实际包含的年份自动生成 `/archives/年份/`。
 - 浏览器、Apple 和 PWA 图标统一为原蓝色墨滴，与导航和 Feed 图形一致。迁移时保留自定义 `public/logo.svg`、`public/logo.png`，并检查自定义 favicon 文件。图标与 manifest URL 带版本参数刷新发布缓存键，已安装应用的图标更新可能需要等待客户端刷新。
-- 开源配置默认 `siteInfo.showBusuanzi: false`。启用后显示“读取中…”、实际计数或失败时的“暂不可用”。`siteInfo.statStyle: block` 使用卡片，`text` 使用文字行。计数依赖外部不蒜子服务。
+- 开源模板默认关闭不蒜子。启用后，`siteInfo.statStyle: block` 使用卡片，`text` 使用文字行。
 - `/lab/` 提供光的偏振演示，三维视图在第一次点击三维按钮时，才按需加载本地打包的 Three.js r180。
 
 将下列字段合入现有 `config.yml` 对应分区，其余配置继续保留。
@@ -73,7 +91,7 @@ RSS 将演示围栏转换为标题与说明图注。可执行 HTML 保存在独�
 
 ### 从 2.0 升级
 
-先保留配置、公开文章与自定义品牌文件，再合入２．１．０改动。更新现有安装时同步复制随附的 `public/landscapes/`，沿用自定义横幅路径，并自行选择是否开启不蒜子。集成预览时检查选图与恢复默认、标签展开、已有年份的归档、图标和交互演示。原文章链接与内容继续沿用。从１．ｘ升级时继续执行下文原有迁移步骤。
+先保留配置、公开文章与自定义品牌文件，再合入２．１．１改动。更新现有安装时同步复制随附的 `public/landscapes/`，沿用自定义横幅路径，并自行选择是否开启不蒜子。集成预览时检查选图与恢复默认、标签展开、已有年份的归档、图标和交互演示。原文章链接与内容继续沿用。从１．ｘ升级时继续执行下文原有迁移步骤。
 
 ---
 
@@ -138,7 +156,7 @@ RSS 将演示围栏转换为标题与说明图注。可执行 HTML 保存在独�
 
 ## 🚀 快速开始
 
-在 [Inkwell 源码仓库](https://github.com/Amoswuuuu/Inkwell) 的本地副本中，确认 `package.json` 的版本为 `2.1.0`，再从项目根目录运行以下命令。
+在 [Inkwell 源码仓库](https://github.com/Amoswuuuu/Inkwell) 的本地副本中，确认 `package.json` 的版本为 `2.1.1`，再从项目根目录运行以下命令。
 
 ```bash
 npm ci

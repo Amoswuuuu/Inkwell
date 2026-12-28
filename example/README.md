@@ -1,10 +1,10 @@
-# Inkwell 2.1.0 示例站点
+# Inkwell 2.1.1 示例站点
 
 项目根目录的默认配置会展示四篇文章，包括中英文手册和排版示例。这里另备三篇短文，用于体验卡片首页、跨文章双链和数学公式。
 
 ## 本地预览
 
-先在一个全新的 Inkwell 2.1.0 副本中操作。使用 Node.js 22.12.0 或更高版本，在项目根目录安装依赖。
+先在一个全新的 Inkwell 2.1.1 副本中操作。使用 Node.js 22.12.0 或更高版本，在项目根目录安装依赖。
 
 ```bash
 npm ci
@@ -30,13 +30,15 @@ npm run preview
 
 使用 GitHub Pages 时需自行设置构建与发布流程。仓库自带的 GitHub Actions 工作流用于同步到 CNB。域名子路径托管、旧文章迁移、第三方服务和发布前检查见[中文手册](../README.zh-CN.md)。
 
-## 2.1.0 示例验收／Example checks
+## 2.1.1 示例验收／Example checks
 
 默认背景为 `/landscapes/043.webp`，本地图库含 `/landscapes/001.webp` 至 `/landscapes/056.webp` 共５６张图。`site.heroImage` 和 `site.alternateHeroImage` 可配置自定义图片。打开选图器，选择图片后刷新，检查记忆与“恢复默认”。侧栏先列１２个标签，其余可原位展开，“全部”进入标签页。构建按公开文章年份生成 `/archives/年份/`。浏览器、Apple、PWA、Feed 和导航统一使用蓝色墨滴图形。
 
 The default background is 043 in a 56-image local gallery. Custom `site.heroImage` and `site.alternateHeroImage` are supported. Check selection persistence and reset, the 12-tag sidebar with in-place expansion and All, generated `/archives/{year}/` pages, and matching blue ink-drop branding.
 
-`siteInfo.showBusuanzi` 默认 false。开启后检查“读取中…”到实数或“暂不可用”的状态，分别检查 `siteInfo.statStyle: block`、`text`。Busuanzi is off by default; when enabled, check loading, measured counts or unavailable states in both block and text styles.
+`siteInfo.showBusuanzi` 默认 false。开启后，核对每页只发起一次统计请求；有效结果会自动保存站点 PV、UV 和按路径隔离的本篇阅读量。报错、超时或无效响应时应显示带采集时间的有效历史结果，迟到的有效结果应恢复；既无有效历史、也无有效配置快照，且未收到有效响应时显示“暂不可用”。分别检查 `siteInfo.statStyle: block`、`text`。Busuanzi is off by default. When enabled, check one request per page, saved site PV/UV and path-specific post views, timestamped valid history after errors, timeouts or invalid responses, recovery on a late valid response, and the unavailable state with neither valid history nor a configured snapshot. Check both block and text styles.
+
+站长可选填 `siteInfo.busuanziSnapshot` 的 `sitePv`、`siteUv` 和 `capturedAt`，只用本域名同一次真实读数。PV、UV 须为非负安全整数且 PV ≥ UV；带时区的 ISO 8601 采集时间要加引号。核对构建后的站点卡片首次访问即显示配置快照，并与浏览器历史择新。历史数据不会补记访问。An optional snapshot uses one genuine, same-time reading for this domain. Verify quoted timezone-aware `capturedAt`, non-negative safe integers with PV ≥ UV, first-visit site-card output and selection of the newer valid site snapshot or browser history. Historical counts do not retroactively record visits.
 
 ### 演示教程／Demo tutorial
 

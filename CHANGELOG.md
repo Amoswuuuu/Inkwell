@@ -2,6 +2,12 @@
 
 [中文更新记录](./CHANGELOG.zh-CN.md) · [English guide](./README.md)
 
+## [v2.1.1](https://github.com/Amoswuuuu/Inkwell/releases/tag/v2.1.1) · 2026-12-28
+
+- Fixed blank site statistics during Busuanzi outages. Set [`siteInfo.busuanziSnapshot`](./README.md#211-counter-patch) to include a verified PV and UV reading in the initial HTML for first-time visitors. Busuanzi remains off by default.
+- The browser stores the latest valid PV and UV together and keeps each post’s views separate. Saved counts show their capture time until a valid response arrives. A late response updates the page without a second counting request.
+- If neither the site nor the browser has a reading, a failed request shows **temporarily unavailable**. The fallback cannot count missed visits.
+
 ## [v2.1.0](https://github.com/Amoswuuuu/Inkwell/releases/tag/v2.1.0) · 2026-12-28
 
 **Run an optics experiment inside a post.** In the [interactive lab](https://inkwell.max-mini.top/lab/), set the phase difference to 90° and watch the electric field trace a circle. Pause, switch to 3D and rotate the view to compare the field at different positions at one instant. The lab has its own URL and stays out of post totals.

@@ -85,6 +85,7 @@ siteInfo:
   #   text   — 纯文字行（与建站/更新时间风格一致，轻量）
   statStyle: block
   showBusuanzi: false     # 可选的不蒜子访问量统计
+  # 可选 busuanziSnapshot：填入本站同一次成功统计的 sitePv、siteUv 和 capturedAt（带时区的 ISO 时间字符串）。
   showRuntime: true       # 已运行时间（动态计算）
   showPostCount: true     # 文章数
   showTagCount: true      # 标签数

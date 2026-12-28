@@ -1,10 +1,10 @@
-# ✒️ Inkwell 2.1.0
+# ✒️ Inkwell 2.1.1
 
 [**中文文档**](./README.zh-CN.md) | English · [Changelog](./CHANGELOG.md) · [Upgrading from 1.x](#upgrading-from-1x)
 
 **Readable by humans. Resolvable by machines.**
 
-Inkwell 2.1.0 is an Astro 6 theme for Markdown and MDX blogs. Readers can jump to a matching section or resume a long post. Tools can read the same public posts as structured data.
+Inkwell 2.1.1 is an Astro 6 theme for Markdown and MDX blogs. Readers can jump to a matching section or resume a long post. Tools can read the same public posts as structured data.
 
 <p align="center">
   <img src="docs/screenshots/home_light.png" width="49%" alt="Inkwell Light Homepage" />
@@ -13,12 +13,30 @@ Inkwell 2.1.0 is an Astro 6 theme for Markdown and MDX blogs. Readers can jump t
 
 ---
 
+## 2.1.1 counter patch
+
+Enable `siteInfo.showBusuanzi` to count each page once. The browser saves page views (PV) and unique visitors (UV) as a pair in local storage. It stores post views separately by path. If the service times out, fails or sends an invalid response, readers see the last valid counts with their capture time. A valid response replaces them, even after a timeout. A failed request shows **temporarily unavailable** only when no prior reading exists.
+
+To show site totals on first visits during an outage, add one verified reading from your own site to `siteInfo.busuanziSnapshot` in `config.yml`. Use non-negative safe integers with `sitePv` ≥ `siteUv` and quote the ISO 8601 capture time with its time zone. Rebuild to update the counts in the HTML. The browser uses its local copy when it is newer. Saved counts cannot recover missed visits.
+
+With a snapshot configured, only the host in `site.url` requests live counts. Previews on other hosts keep the site snapshot so a preview address cannot replace your site’s totals.
+
+```yaml
+siteInfo:
+  showBusuanzi: false
+  # Optional: replace these comments with one genuine reading from this domain.
+  # busuanziSnapshot:
+  #   sitePv: <actual site PV>
+  #   siteUv: <actual site UV>
+  #   capturedAt: "YYYY-MM-DDTHH:mm:ss+08:00"
+```
+
 ## What changes in 2.1.0
 
 - The homepage starts with `/landscapes/043.webp`. The background picker includes 56 local images, `/landscapes/001.webp` through `/landscapes/056.webp`, plus custom `site.heroImage` and `site.alternateHeroImage` entries. The browser remembers the selection when local storage is available. **Restore default** returns to the site's configured main image, with 043 as the bundled default.
 - The sidebar initially shows 12 tags. Expand the remaining tags in place or follow **All** to `/tags/`. Builds generate `/archives/{year}/` from the years represented by public articles.
 - Browser, Apple and PWA icons use the original blue ink drop, matching navigation and Feed branding. Keep your custom `public/logo.svg` and `public/logo.png` when migrating, and review custom favicon files too. Versioned icon and manifest URLs refresh release cache keys; installed applications may need time to refresh their icons.
-- The open-source configuration defaults to `siteInfo.showBusuanzi: false`. Enable it to show **loading → measured count**, or **temporarily unavailable** on failure. `siteInfo.statStyle: block` displays cards; `text` displays text rows. Counts depend on the external Busuanzi service.
+- Busuanzi is off by default. Once enabled, `siteInfo.statStyle: block` displays cards and `text` displays text rows.
 - `/lab/` contains the light polarization demonstration. Its 3D view loads the locally bundled Three.js r180 only on the first 3D click.
 
 Merge these keys into the existing sections of `config.yml`; keep your other settings.
@@ -72,7 +90,7 @@ RSS replaces a demonstration block with its title and descriptive caption. Execu
 
 ### Upgrade from 2.0
 
-Preserve your configuration, public content and custom brand assets, then merge the 2.1.0 changes. Copy the bundled `public/landscapes/` directory when updating an existing installation. Keep custom hero image paths and choose whether to enable Busuanzi. Check the background picker and reset action, tag expansion, an existing year's archive, icons and a demonstration in the integrated preview. Existing article URLs and content remain usable. Continue to use the 1.x migration procedure below when upgrading from 1.x.
+Preserve your configuration, public content and custom brand assets, then merge the 2.1.1 changes. Copy the bundled `public/landscapes/` directory when updating an existing installation. Keep custom hero image paths and choose whether to enable Busuanzi. Check the background picker and reset action, tag expansion, an existing year's archive, icons and a demonstration in the integrated preview. Existing article URLs and content remain usable. Continue to use the 1.x migration procedure below when upgrading from 1.x.
 
 ---
 
@@ -137,7 +155,7 @@ Article pages include JSON-LD of type `Article`. Start with `/llms.txt` for an o
 
 ## 🚀 Quick Start
 
-Use a local copy of [Inkwell](https://github.com/Amoswuuuu/Inkwell) with version `2.1.0` in `package.json`. Run these commands in the project root.
+Use a local copy of [Inkwell](https://github.com/Amoswuuuu/Inkwell) with version `2.1.1` in `package.json`. Run these commands in the project root.
 
 ```bash
 npm ci
@@ -159,7 +177,7 @@ npm run preview
 
 ## Upgrading from 1.x
 
-1. Keep a copy of the 1.x site, including `config.yml`, posts, pages and assets. Start in a separate 2.1.0 checkout. Merge your site URL, author, navigation, footer, license presets and post settings into the supplied configuration. Review third-party settings before carrying them over.
+1. Keep a copy of the 1.x site, including `config.yml`, posts, pages and assets. Start in a separate 2.1.1 checkout. Merge your site URL, author, navigation, footer, license presets and post settings into the supplied configuration. Review third-party settings before carrying them over.
 2. Copy only public posts and their assets. Preserve filenames, subdirectories, dates, `abbrlink` values and original tag names. Existing site posts may omit `published`. Import Obsidian notes from a separate vault using the opt-in workflow below.
 3. Keep the original sections and standalone pages at `/`, `/archives/`, `/categories/`, `/tags/`, `/friends/` and `/about/`. Merge your About and Friends pages separately. Friends uses a `## Group` heading followed by lines in the form `- Name | Avatar | URL | Description`.
 4. Set `site.postsPerPage` to the new default. If 1.x showed 20 posts per page and 2.0 shows 10, set `site.legacyPageSize: 20`. Then `/page/2/` starts at post 21 for the same sorted list. Without this key, both sizes use `postsPerPage`. The build emits `/page/N/` from page 2 through the last populated page. With JavaScript enabled, the example opens as `/?page=2&size=20#latest`.
