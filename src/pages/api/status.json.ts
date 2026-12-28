@@ -57,6 +57,8 @@ export async function GET() {
       jsonFeed: true,
       searchApi: true,
       chapterSearch: true,
+      interactiveDemos: true,
+      annualReview: true,
       aiSummary: allPosts.some(post => post.data.ai_summary?.length),
       math: SITE.post?.math ?? true,
       codeHighlight: SITE.post?.codeHighlight ?? true,

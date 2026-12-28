@@ -1,7 +1,7 @@
 {
   "name": "inkwell",
   "type": "module",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A refined Astro blog theme with ink-inspired aesthetics",
   "author": "Amoswu <hi@amoswu.top>",
   "license": "MIT",
@@ -53,9 +53,11 @@
     "@astrojs/sitemap": "^3.7.2",
     "astro": "^6.1.1",
     "dotenv": "^16.6.1",
+    "esbuild": "0.27.4",
     "js-yaml": "^4.1.1",
     "katex": "^0.19.4",
     "mdast-util-find-and-replace": "^3.0.5",
+    "mdast-util-from-markdown": "2.0.3",
     "mermaid": "^13.0.0",
     "pagefind": "^1.4.0",
     "parse5": "^8.1.1",
@@ -65,6 +67,7 @@
     "rehype-raw": "^7.0.0",
     "remark-math": "^6.0.0",
     "shiki": "^4.0.2",
+    "three": "0.180.0",
     "tinyglobby": "^0.2.17",
     "typescript": "^5.9.3"
   },

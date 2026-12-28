@@ -5,8 +5,8 @@ site:
   url: https://inkwell.max-mini.top
   startDate: '2024-01-01'
   timezone: Asia/Shanghai
-  heroImage: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/006.jpg
-  alternateHeroImage: https://cdn.jsdelivr.net/gh/volantis-x/cdn-wallpaper-minimalist/2020/007.jpg
+  heroImage: /landscapes/043.webp
+  alternateHeroImage: /landscapes/006.webp
   postsPerPage: 10
   # 升级时如需保留旧 /page/N/ 分页边界，在此填写原来的每页篇数。
   # legacyPageSize: 20
@@ -90,7 +90,7 @@ siteInfo:
   showTagCount: true      # 标签数
   showWordCount: true     # 总字数
   showStartDate: true     # 建站日期（来自 site.startDate）
-  showLastUpdated: true   # 最后构建时间（自动取当前构建时间）
+  showLastUpdated: true   # 最近一篇文章的发布日期
 
 # Footer 配置
 footer:
@@ -104,6 +104,8 @@ footer:
   hostedUrl: https://pages.github.com
   # Footer 链接（留空则不显示）
   links:
+    - label: 交互实验室
+      href: /lab/
     - label: RSS
       href: /rss.xml
     - label: Sitemap

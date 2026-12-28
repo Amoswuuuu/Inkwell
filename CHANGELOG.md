@@ -2,6 +2,34 @@
 
 [中文更新记录](./CHANGELOG.zh-CN.md) · [English guide](./README.md)
 
+## [v2.1.0](https://github.com/Amoswuuuu/Inkwell/releases/tag/v2.1.0) · 2026-12-28
+
+**Run an optics experiment inside a post.** In the [interactive lab](https://inkwell.max-mini.top/lab/), set the phase difference to 90° and watch the electric field trace a circle. Pause, switch to 3D and rotate the view to compare the field at different positions at one instant. The lab has its own URL and stays out of post totals.
+
+### For authors
+
+Paste the following fence into a Markdown or MDX post to embed the built-in experiment.
+
+```inkwell-demo
+src: inkwell:polarization
+title: Polarization of light
+alt: Try 0°, 45° and 90° to see a line, an ellipse and a circle.
+```
+
+- **Bring your own experiment.** Place `experiment/index.html` next to the post and change `src` to `./experiment/index.html`. Use one self-contained UTF-8 HTML file with inline styles and scripts. Call `await window.inkwell.three()` for 3D. Ordinary HTML and JavaScript fences still show source code.
+- **Load on demand.** Each figure starts in an isolated iframe as it approaches the viewport. The sample fetches the local Three.js bundle on first use of 3D, pauses rendering offscreen and keeps its 2D controls when WebGL is unavailable. Captions remain readable without JavaScript and in RSS.
+- **Import from Obsidian.** Preview with `npm run publish:obsidian -- "notes" --dry-run`. Only explicitly public notes bring along HTML attachments named in demo fences. The importer checks paths and conflicts before writing, copies each dependency once and writes it before its post.
+
+### For readers
+
+- **Choose a landscape.** The starter site opens on 043. Browse 56 local images with lazy thumbnails. A choice takes effect after the image decodes, persists in browser storage and can be reset to the site's configured cover.
+- **Revisit a year.** Follow a year in the archive to explore its publication calendar, frequent topics, estimated reading time and monthly links. Expand the first twelve sidebar tags in place to see the full collection.
+- **Check traffic.** Visitor, site and post counters now show loading, real counts or an unavailable state. A late valid response restores the figures. Browser tabs, shortcuts and installed apps share the ink-drop icon.
+
+### Upgrading from 2.0
+
+Keep your posts and configuration. Merge the updated source and lockfile, including `public/landscapes/` and `src/demos/`, then run `npm ci` and `npm run build`. Existing custom banners stay available. For the starter image, set `site.heroImage` to `/landscapes/043.webp`. Add `/lab/` to the footer to link the lab. The template keeps third-party counters opt-in through `siteInfo.showBusuanzi: true`.
+
 ## [v2.0.0](https://github.com/Amoswuuuu/Inkwell/releases/tag/v2.0.0) · 2026-12-28
 
 **Find a section from a phrase you remember.** In the starter site, press `Ctrl+K` or `⌘K` and paste `圆面积` (“area of a circle”). Open the result to land on the formula in the “数学与图表” section of the Markdown sample. Copy the current section link to take someone else to the same place.

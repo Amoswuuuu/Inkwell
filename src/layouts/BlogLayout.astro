@@ -105,7 +105,7 @@ const jsonLd = {
           <time datetime={publishedOn}>{publishedOn}</time>
           <span>约 {readingTime} 分钟</span>
           {SITE.siteInfo.showBusuanzi && (
-            <span id="busuanzi_container_page_pv">阅读 <span id="busuanzi_value_page_pv"></span> 次</span>
+            <span class="reading-counter">阅读 <span data-counter="page_pv" data-unit="次" data-state="error" role="status">暂不可用</span></span>
           )}
           <button type="button" id="focus" aria-pressed="false"><Icon name="book" />阅读模式</button>
         </div>

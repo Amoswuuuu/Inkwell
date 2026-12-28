@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>光的偏振 · 相位实验</title>
+  <style>
+    :root {
+      color-scheme:dark;
+      --bg:#081824;
+      --panel:#0d2333;
+      --line:#203c4e;
+      --text:#eeeae0;
+      --muted:#93aebc;
+      --cyan:#56d8ed;
+      --amber:#f1bb67;
+      font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif;
+      font-synthesis:none
+    }
+    * {
+      box-sizing:border-box
+    }
+    html {
+      background:var(--bg)
+    }
+    body {
+      margin:0;
+      color:var(--text);
+      background:var(--bg);
+      font-size:14px;
+      line-height:1.65
+    }
+    button,input {
+      font:inherit
+    }
+    button {
+      color:inherit;
+      cursor:pointer;
+      touch-action:manipulation
+    }
+    button:focus-visible,input:focus-visible {
+      outline:2px solid var(--cyan);
+      outline-offset:4px
+    }
+    button:disabled {
+      cursor:wait;
+      opacity:.6
+    }
+    [hidden] {
+      display:none!important
+    }
+    .lab {
+      max-width:880px;
+      margin:0 auto;
+      padding:clamp(16px,3.8vw,30px)
+    }
+    header {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:20px
+    }
+    .eyebrow {
+      margin:0 0 5px;
+      color:var(--cyan);
+      font-size:12px;
+      letter-spacing:.18em
+    }
+    h1 {
+      margin:0;
+      font-size:clamp(17px,3.1vw,25px);
+      font-weight:500;
+      letter-spacing:.015em;
+      line-height:1.5
+    }
+    .modes {
+      display:flex;
+      flex-shrink:0;
+      padding:3px;
+      border:1px solid var(--line);
+      border-radius:24px;
+      background:#07131d
+    }
+    .modes button {
+      border:0;
+      border-radius:20px;
+      padding:6px 12px;
+      background:transparent;
+      font-size:12px;
+      color:var(--muted)
+    }
+    .modes button[aria-pressed=true] {
+      background:#254457;
+      color:var(--text)
+    }
+    .stage {
+      position:relative;
+      height:clamp(240px,53vw,410px);
+      overflow:hidden;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:radial-gradient(ellipse at 50% 50%,#123044 0%,#091b29 76%)
+    }
+    canvas {
+      display:block;
+      width:100%;
+      height:100%
+    }
+    #view3d {
+      position:absolute;
+      inset:0;
+      touch-action:none;
+      cursor:grab
+    }
+    #view3d:active {
+      cursor:grabbing
+    }
+    .stage-top,.stage-bottom {
+      position:absolute;
+      left:16px;
+      right:16px;
+      display:flex;
+      justify-content:space-between;
+      gap:8px;
+      pointer-events:none;
+      font-size:11px;
+      color:var(--muted)
+    }
+    .stage-top {
+      top:12px
+    }
+    #shape {
+      color:var(--text);
+      font-size:13px
+    }
+    .stage-bottom {
+      bottom:10px
+    }
+    .equal {
+      opacity:.8
+    }
+    .controls {
+      padding-top:18px
+    }
+    .phase-heading {
+      display:flex;
+      align-items:center;
+      justify-content:space-between
+    }
+    .phase-heading label {
+      color:#b4c7cf;
+      font-size:13px
+    }
+    .symbol {
+      margin-left:6px;
+      font-family:Georgia,serif;
+      font-style:italic;
+      color:var(--text)
+    }
+    output {
+      font-size:25px;
+      font-variant-numeric:tabular-nums;
+      line-height:1.3;
+      color:var(--text)
+    }
+    input[type=range] {
+      display:block;
+      width:100%;
+      margin:15px 0 18px;
+      accent-color:var(--cyan);
+      cursor:pointer;
+      min-height:24px
+    }
+    .presets {
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:8px
+    }
+    .presets button {
+      padding:8px 3px;
+      border:1px solid var(--line);
+      border-radius:10px;
+      background:#0b202f;
+      font-size:14px;
+      font-variant-numeric:tabular-nums
+    }
+    .presets button span {
+      display:block;
+      font-size:11px;
+      color:var(--muted)
+    }
+    .presets button[aria-pressed=true] {
+      border-color:#5abacb;
+      background:#123544;
+      box-shadow:inset 0 0 0 1px #5abacb22
+    }
+    .bottom-row {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-top:18px
+    }
+    .legend {
+      display:flex;
+      gap:12px;
+      font-size:11px;
+      align-items:center
+    }
+    .legend span:before {
+      content:"";
+      display:inline-block;
+      width:6px;
+      height:6px;
+      border-radius:50%;
+      margin-right:5px;
+      background:currentColor
+    }
+    .cyan {
+      color:var(--cyan)
+    }
+    .amber {
+      color:var(--amber)
+    }
+    .white {
+      color:var(--text)
+    }
+    .actions {
+      display:flex;
+      gap:6px
+    }
+    .actions button {
+      border:1px solid var(--line);
+      border-radius:8px;
+      background:transparent;
+      padding:5px 10px;
+      font-size:12px
+    }
+    .actions button:hover,.presets button:hover {
+      background:#193a4c
+    }
+    .notice {
+      margin:14px 0 0;
+      padding:9px 12px;
+      border-left:2px solid var(--amber);
+      background:#f1bb670b;
+      color:#edc992;
+      font-size:12px
+    }
+    footer {
+      border-top:1px solid var(--line);
+      margin-top:18px;
+      padding-top:13px;
+      color:var(--muted);
+      font-size:12px
+    }
+    footer p {
+      margin:0 0 6px
+    }
+    .formula {
+      color:#b4c7cf;
+      font-family:Georgia,"Microsoft YaHei",serif;
+      font-size:12px
+    }
+    .clarification {
+      font-size:11px;
+      color:#7e9ba9;
+      margin-bottom:0
+    }
+    @media(max-width:390px) {
+      header {
+        align-items:flex-start;
+        gap:8px
+      }
+      .modes button {
+        padding:5px 9px
+      }
+      .legend {
+        gap:8px
+      }
+      .bottom-row {
+        flex-wrap:wrap
+      }
+      .actions {
+        margin-left:auto
+      }
+      .stage-top,.stage-bottom {
+        left:12px;
+        right:12px
+      }
+      .equal {
+        font-size:10px
+      }
+      .presets {
+        gap:6px
+      }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      * {
+        scroll-behavior:auto!important
+      }
+    }
+    button  {
+      min-height: 44px;
+    }
+    header  {
+      flex-wrap: wrap;
+    }
+    .modes  {
+      margin-left: auto;
+    }
+    .stage  {
+      height: auto;
+    }
+    .stage-top, .stage-bottom  {
+      position: relative;
+      inset: auto;
+      padding: 10px 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .stage-top  {
+      min-height: 44px;
+    }
+    .viewport  {
+      position: relative;
+      height: clamp(200px, 43vw, 344px);
+    }
+    #view3d  {
+      outline-offset: -3px;
+    }
+    .stage-bottom  {
+      min-height: 40px;
+    }
+    #viewHint  {
+      flex: 1 1 160px;
+    }
+    #motionState  {
+      flex-shrink: 0;
+    }
+    .formula  {
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 390px)  {
+      .legend  {
+        flex-wrap: wrap;
+      }
+      .bottom-row  {
+        align-items: flex-start;
+      }
+      .actions  {
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="lab" aria-label="光的偏振交互实验">
+    <header>
+      <div>
+        <p class="eyebrow">光的偏振</p>
+        <h1>相位，改变振动的形状。</h1>
+      </div>
+      <div class="modes" role="group" aria-label="显示模式">
+        <button type="button" id="mode2d" aria-pressed="true">二维</button>
+        <button type="button" id="mode3d" aria-pressed="false">三维</button>
+      </div>
+    </header>
+    <div class="stage" id="stage">
+      <div class="stage-top">
+        <span id="shape" aria-live="polite" aria-atomic="true">椭圆偏振</span>
+        <span class="equal">两分量等振幅</span>
+      </div>
+      <div class="viewport" id="viewport">
+        <canvas id="canvas2d" role="img" aria-label="同一位置的电场端点轨迹" aria-describedby="explanation"></canvas>
+        <div id="view3d" hidden tabindex="0" role="group" aria-label="三维电场，拖动或使用方向键旋转" aria-describedby="explanation"></div>
+      </div>
+      <div class="stage-bottom">
+        <span id="viewHint">固定位置 · 电场端点</span>
+        <span id="motionState">演示中</span>
+      </div>
+    </div>
+    <section class="controls" aria-label="实验控制">
+      <div class="phase-heading">
+        <label for="phase">相位差 <span class="symbol">δ</span></label>
+        <output id="phaseValue" for="phase">45°</output>
+      </div>
+      <input id="phase" type="range" min="0" max="180" step="1" value="45" aria-valuetext="45 度，椭圆偏振">
+      <div class="presets" role="group" aria-label="典型相位差">
+        <button type="button" data-phase="0" aria-pressed="false">0°<span>直线 ↗</span></button>
+        <button type="button" data-phase="45" aria-pressed="true">45°<span>椭圆</span></button>
+        <button type="button" data-phase="90" aria-pressed="false">90°<span>圆</span></button>
+        <button type="button" data-phase="180" aria-pressed="false">180°<span>直线 ↘</span></button>
+      </div>
+      <div class="bottom-row">
+        <div class="legend">
+          <span class="cyan">Eₓ</span>
+          <span class="amber">Eᵧ</span>
+          <span class="white">端点轨迹</span>
+        </div>
+        <div class="actions">
+          <button type="button" id="pause" aria-pressed="false">暂停</button>
+          <button type="button" id="reset">重置</button>
+        </div>
+      </div>
+    </section>
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <footer>
+      <p id="explanation">同一位置，两个正交电场分量叠加；相位差决定端点轨迹。</p>
+      <p class="formula">Eₓ = A cos θ　 Eᵧ = A cos（θ ＋ δ）</p>
+      <p class="clarification">曲线连接电场端点，表示振动关系，并非光线的行进路径。</p>
+    </footer>
+  </main>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const stage = $('viewport');
+    const canvas = $('canvas2d');
+    const context = canvas.getContext('2d');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const colors = { cyan: '#56d8ed', amber: '#f1bb67', white: '#eeeae0' };
+    const state = { phase: 45, time: 0, paused: reducedMotion.matches, visible: true, mode: '2d' };
+    let dimensions = { width: 1, height: 1 };
+    let threeView;
+    let loading = false;
+    let modeRequest = 0;
+    let animation;
+    let previousTime;
+    let active = true;
+    let threeModule;
+    let orbit = { yaw: .72, pitch: .38 };
+    const phaseButtons = [...document.querySelectorAll('[data-phase]')];
+    function field(theta) {
+        return [Math.cos(theta), Math.cos(theta + state.phase * Math.PI / 180)];
+    }
+    function shapeName() {
+        if (state.phase === 0 || state.phase === 180)
+            return '直线偏振';
+        return state.phase === 90 ? '圆偏振' : '椭圆偏振';
+    }
+    function updateControls() {
+        $('phase').value = state.phase;
+        $('phaseValue').textContent = `${state.phase}°`;
+        $('phase').setAttribute('aria-valuetext', `${state.phase} 度，${shapeName()}`);
+        $('shape').textContent = shapeName();
+        phaseButtons.forEach(button => {
+            button.setAttribute('aria-pressed', Number(button.dataset.phase) === state.phase);
+        });
+        $('pause').textContent = state.paused ? '播放' : '暂停';
+        $('pause').setAttribute('aria-pressed', state.paused);
+        $('motionState').textContent = isRunning() ? '演示中' : '已暂停';
+        $('mode2d').setAttribute('aria-pressed', state.mode === '2d');
+        $('mode3d').setAttribute('aria-pressed', state.mode === '3d');
+        $('viewHint').textContent = state.mode === '2d' ? '固定位置 · 电场端点' : '沿 ＋z 传播 · 拖动或方向键旋转';
+        $('explanation').textContent = state.mode === '2d'
+            ? '同一位置，两个正交电场分量叠加；相位差决定端点轨迹。'
+            : '各截面显示同一时刻的电场；暖白曲线仅连接矢量端点。';
+    }
+    function arrow2d(x1, y1, x2, y2, color, width = 2) {
+        const length = Math.hypot(x2 - x1, y2 - y1);
+        if (length < 1)
+            return;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const head = Math.min(8, length * .4);
+        context.strokeStyle = color;
+        context.fillStyle = color;
+        context.lineWidth = width;
+        context.beginPath();
+        context.moveTo(x1, y1);
+        context.lineTo(x2, y2);
+        context.stroke();
+        context.beginPath();
+        context.moveTo(x2, y2);
+        context.lineTo(x2 - head * Math.cos(angle - .4), y2 - head * Math.sin(angle - .4));
+        context.lineTo(x2 - head * Math.cos(angle + .4), y2 - head * Math.sin(angle + .4));
+        context.closePath();
+        context.fill();
+    }
+    function draw2d() {
+        const { width, height } = dimensions;
+        context.clearRect(0, 0, width, height);
+        const cx = width / 2;
+        const cy = height / 2;
+        const radius = Math.min(width * .32, height * .34);
+        context.lineWidth = 1;
+        context.strokeStyle = '#294759';
+        context.setLineDash([3, 5]);
+        context.strokeRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        context.setLineDash([]);
+        arrow2d(cx - radius * 1.27, cy, cx + radius * 1.32, cy, '#476777', 1);
+        arrow2d(cx, cy + radius * 1.25, cx, cy - radius * 1.3, '#476777', 1);
+        context.font = '12px sans-serif';
+        context.fillStyle = colors.cyan;
+        context.fillText('x', cx + radius * 1.35, cy + 4);
+        context.fillStyle = colors.amber;
+        context.fillText('y', cx + 7, cy - radius * 1.30);
+        context.beginPath();
+        for (let i = 0; i <= 240; i++) {
+            const [x, y] = field(i / 240 * Math.PI * 2);
+            if (i === 0)
+                context.moveTo(cx + x * radius, cy - y * radius);
+            else
+                context.lineTo(cx + x * radius, cy - y * radius);
+        }
+        context.strokeStyle = colors.white;
+        context.lineWidth = 2;
+        context.globalAlpha = .85;
+        context.stroke();
+        context.globalAlpha = 1;
+        const [x, y] = field(state.time);
+        const px = cx + x * radius;
+        const py = cy - y * radius;
+        context.setLineDash([3, 4]);
+        context.strokeStyle = '#67808b';
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(px, cy);
+        context.lineTo(px, py);
+        context.lineTo(cx, py);
+        context.stroke();
+        context.setLineDash([]);
+        arrow2d(cx, cy, px, cy, colors.cyan, 3);
+        arrow2d(cx, cy, cx, py, colors.amber, 3);
+        arrow2d(cx, cy, px, py, colors.white, 1.5);
+        context.shadowColor = colors.white;
+        context.shadowBlur = 13;
+        context.fillStyle = colors.white;
+        context.beginPath();
+        context.arc(px, py, 4, 0, Math.PI * 2);
+        context.fill();
+        context.shadowBlur = 0;
+    }
+    function canDraw() {
+        return active && state.visible && !document.hidden;
+    }
+    function isRunning() {
+        return canDraw() && !state.paused;
+    }
+    function draw() {
+        if (!canDraw())
+            return;
+        try {
+            if (state.mode === '3d' && threeView)
+                threeView.draw();
+            else
+                draw2d();
+        }
+        catch {
+            fail3d();
+        }
+    }
+    function resize() {
+        const { width, height } = stage.getBoundingClientRect();
+        dimensions = { width: Math.max(1, width), height: Math.max(1, height) };
+        const ratio = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        try {
+            threeView?.resize();
+            draw();
+        }
+        catch {
+            fail3d();
+        }
+    }
+    function tick(timestamp) {
+        animation = undefined;
+        if (!isRunning()) {
+            previousTime = undefined;
+            return;
+        }
+        if (previousTime !== undefined) {
+            state.time = (state.time + Math.min((timestamp - previousTime) / 1000, .05) * 1.2) % (Math.PI * 2);
+        }
+        previousTime = timestamp;
+        draw();
+        if (isRunning())
+            animation = requestAnimationFrame(tick);
+    }
+    function syncAnimation() {
+        if (animation !== undefined)
+            cancelAnimationFrame(animation);
+        animation = undefined;
+        previousTime = undefined;
+        updateControls();
+        draw();
+        if (isRunning())
+            animation = requestAnimationFrame(tick);
+    }
+    function setPhase(value) {
+        state.phase = Math.max(0, Math.min(180, Number(value) || 0));
+        updateControls();
+        draw();
+    }
+    function releaseThree() {
+        threeView?.dispose();
+        threeView = undefined;
+    }
+    function show2d() {
+        releaseThree();
+        state.mode = '2d';
+        canvas.hidden = false;
+        $('view3d').hidden = true;
+        updateControls();
+        draw();
+    }
+    function fail3d() {
+        show2d();
+        $('notice').textContent = '三维暂不可用，已切回二维。你仍可调整相位、播放与暂停。';
+        $('notice').hidden = false;
+    }
+    async function show3d() {
+        if (loading || !active || state.mode === '3d')
+            return;
+        const request = ++modeRequest;
+        loading = true;
+        $('mode3d').disabled = true;
+        $('mode3d').textContent = '加载中';
+        try {
+            if (!threeView) {
+                if (typeof window.inkwell?.three !== 'function') {
+                    throw new Error('Three.js bridge unavailable');
+                }
+                if (!threeModule) {
+                    const THREE = await window.inkwell.three();
+                    threeModule = THREE;
+                }
+                if (request !== modeRequest)
+                    return;
+                threeView = createThreeView(threeModule);
+            }
+            if (request !== modeRequest)
+                return;
+            state.mode = '3d';
+            canvas.hidden = true;
+            $('view3d').hidden = false;
+            $('notice').hidden = true;
+            threeView.resize();
+            updateControls();
+            draw();
+        }
+        catch {
+            threeModule = undefined;
+            if (request === modeRequest)
+                fail3d();
+        }
+        finally {
+            loading = false;
+            $('mode3d').disabled = false;
+            $('mode3d').textContent = '三维';
+        }
+    }
+    function createThreeView(THREE) {
+        const holder = $('view3d');
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        const scene = new THREE.Scene();
+        const listeners = new AbortController();
+        function dispose() {
+            listeners.abort();
+            const geometries = new Set();
+            const materials = new Set();
+            scene.traverse(object => {
+                if (object.geometry)
+                    geometries.add(object.geometry);
+                if (object.material) {
+                    const list = Array.isArray(object.material) ? object.material : [object.material];
+                    list.forEach(material => materials.add(material));
+                }
+            });
+            geometries.forEach(geometry => geometry.dispose());
+            materials.forEach(material => material.dispose());
+            scene.clear();
+            renderer.dispose();
+            renderer.forceContextLoss();
+            renderer.domElement.remove();
+        }
+        try {
+            if (!renderer.getContext())
+                throw new Error('WebGL2 unavailable');
+            renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+            renderer.domElement.setAttribute('aria-label', '三维电场矢量，拖动旋转视角');
+            holder.append(renderer.domElement);
+            const camera = new THREE.PerspectiveCamera(42, 1, .1, 100);
+            const target = new THREE.Vector3(0, 0, 0);
+            const slices = [];
+            // Own cloned geometries so teardown does not dispose Three.js shared arrow geometry.
+            function createArrow(...args) {
+                const arrow = new THREE.ArrowHelper(...args);
+                arrow.line.geometry = arrow.line.geometry.clone();
+                arrow.cone.geometry = arrow.cone.geometry.clone();
+                return arrow;
+            }
+            const axis = createArrow(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -3.4), 7.1, 0x7c9baa, .22, .12);
+            scene.add(axis);
+            const plane = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(-1.15, -1.15, -3), new THREE.Vector3(1.15, -1.15, -3),
+                new THREE.Vector3(1.15, 1.15, -3), new THREE.Vector3(-1.15, 1.15, -3),
+            ]), new THREE.LineBasicMaterial({ color: 0x35586c }));
+            scene.add(plane);
+            for (let i = 0; i < 25; i++) {
+                const z = -3 + i / 24 * 6;
+                const origin = new THREE.Vector3(0, 0, z);
+                const x = createArrow(new THREE.Vector3(1, 0, 0), origin, 1, colors.cyan, .12, .07);
+                const y = createArrow(new THREE.Vector3(0, 1, 0), origin, 1, colors.amber, .12, .07);
+                const sum = createArrow(new THREE.Vector3(1, 0, 0), origin, 1, colors.white, .10, .055);
+                scene.add(x, y, sum);
+                slices.push({ z, x, y, sum });
+            }
+            const positions = new Float32Array(241 * 3);
+            const curveGeometry = new THREE.BufferGeometry();
+            curveGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const curve = new THREE.Line(curveGeometry, new THREE.LineBasicMaterial({ color: colors.white, transparent: true, opacity: .85 }));
+            curve.frustumCulled = false;
+            scene.add(curve);
+            const direction = new THREE.Vector3();
+            function setArrow(arrow, x, y) {
+                const length = Math.hypot(x, y);
+                arrow.visible = length > .001;
+                if (!arrow.visible)
+                    return;
+                arrow.setDirection(direction.set(x / length, y / length, 0));
+                arrow.setLength(length, Math.min(.12, length * .3), Math.min(.07, length * .18));
+            }
+            function drawThree() {
+                const distance = Math.max(10, 10 / camera.aspect);
+                camera.position.set(distance * Math.cos(orbit.pitch) * Math.sin(orbit.yaw), distance * Math.sin(orbit.pitch), distance * Math.cos(orbit.pitch) * Math.cos(orbit.yaw));
+                camera.lookAt(target);
+                for (const slice of slices) {
+                    // theta = omega*t - k*z. Equal phase moves toward positive z.
+                    const [x, y] = field(state.time - slice.z * Math.PI / 2);
+                    setArrow(slice.x, x, 0);
+                    setArrow(slice.y, 0, y);
+                    setArrow(slice.sum, x, y);
+                }
+                for (let i = 0; i <= 240; i++) {
+                    const z = -3 + i / 240 * 6;
+                    const [x, y] = field(state.time - z * Math.PI / 2);
+                    positions[i * 3] = x;
+                    positions[i * 3 + 1] = y;
+                    positions[i * 3 + 2] = z;
+                }
+                curveGeometry.attributes.position.needsUpdate = true;
+                renderer.render(scene, camera);
+            }
+            const on = (type, callback) => holder.addEventListener(type, callback, { signal: listeners.signal });
+            let drag;
+            on('pointerdown', event => {
+                if (drag || (event.pointerType === 'mouse' && event.button !== 0))
+                    return;
+                drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+                holder.setPointerCapture(event.pointerId);
+            });
+            on('pointermove', event => {
+                if (!drag || drag.id !== event.pointerId)
+                    return;
+                orbit.yaw -= (event.clientX - drag.x) * .008;
+                orbit.pitch = Math.max(-1.25, Math.min(1.25, orbit.pitch + (event.clientY - drag.y) * .008));
+                drag.x = event.clientX;
+                drag.y = event.clientY;
+                draw();
+            });
+            const release = event => { if (drag?.id === event.pointerId)
+                drag = undefined; };
+            on('pointerup', release);
+            on('pointercancel', release);
+            on('lostpointercapture', release);
+            on('keydown', event => {
+                const steps = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] };
+                const step = steps[event.key];
+                if (!step)
+                    return;
+                event.preventDefault();
+                orbit.yaw += step[0];
+                orbit.pitch = Math.max(-1.25, Math.min(1.25, orbit.pitch + step[1]));
+                draw();
+            });
+            renderer.domElement.addEventListener('webglcontextlost', event => {
+                event.preventDefault();
+                modeRequest++;
+                fail3d();
+            }, { signal: listeners.signal });
+            return {
+                draw: drawThree,
+                dispose,
+                resize() { camera.aspect = dimensions.width / dimensions.height; camera.updateProjectionMatrix(); renderer.setSize(dimensions.width, dimensions.height, false); },
+            };
+        }
+        catch (error) {
+            dispose();
+            throw error;
+        }
+    }
+    $('phase').addEventListener('input', event => setPhase(event.target.value));
+    phaseButtons.forEach(button => button.addEventListener('click', () => setPhase(button.dataset.phase)));
+    $('mode2d').addEventListener('click', () => { modeRequest++; show2d(); });
+    $('mode3d').addEventListener('click', show3d);
+    $('pause').addEventListener('click', () => { state.paused = !state.paused; syncAnimation(); });
+    $('reset').addEventListener('click', () => {
+        state.time = 0;
+        state.paused = reducedMotion.matches;
+        orbit = { yaw: .72, pitch: .38 };
+        setPhase(45);
+        syncAnimation();
+    });
+    window.addEventListener('message', event => {
+        if (event.source !== parent || event.data?.type !== 'inkwell:visibility' || typeof event.data.visible !== 'boolean')
+            return;
+        state.visible = event.data.visible;
+        syncAnimation();
+    });
+    reducedMotion.addEventListener('change', event => {
+        if (event.matches) {
+            state.paused = true;
+            syncAnimation();
+        }
+    });
+    document.addEventListener('visibilitychange', syncAnimation);
+    const stageObserver = new ResizeObserver(resize);
+    stageObserver.observe(stage);
+    window.addEventListener('pagehide', () => {
+        active = false;
+        modeRequest++;
+        stageObserver.disconnect();
+        show2d();
+        syncAnimation();
+    });
+    window.addEventListener('pageshow', () => {
+        active = true;
+        stageObserver.observe(stage);
+        resize();
+        syncAnimation();
+    });
+    resize();
+    syncAnimation();
+  </script>
+</body>
+</html>

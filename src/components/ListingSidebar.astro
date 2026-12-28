@@ -107,25 +107,42 @@ function profileUrl(domain: string, value: string) {
           <a href={groupHref('tags', name)}>{tagTitle(name)}<sup>{count}</sup></a>
         ))}
       </div>
+      {tags.length > 12 && (
+        <details class="tag-expansion">
+          <summary>
+            <span class="tags-expand">展开全部 {tags.length} 个标签</span>
+            <span class="tags-collapse">收起标签</span>
+          </summary>
+          <div class="cloud">
+            {tags.slice(12).map(({ name, count }) => (
+              <a href={groupHref('tags', name)}>{tagTitle(name)}<sup>{count}</sup></a>
+            ))}
+          </div>
+        </details>
+      )}
     </section>
   )}
 
   {(stats.length > 0 || siteInfo.showBusuanzi) && (
     <section>
       <h2><Icon name="info" />站点信息</h2>
-      <dl>
+      <dl class="site-info" data-stat-style={siteInfo.statStyle}>
         {stats.map(stat => (
-          <>
+          <div class="site-info-pair">
             <dt>{stat.label}</dt>
             <dd data-start={stat.start}>{stat.value}</dd>
-          </>
+          </div>
         ))}
         {siteInfo.showBusuanzi && (
           <>
-            <dt>访问量</dt>
-            <dd id="busuanzi_container_site_pv"><span id="busuanzi_value_site_pv">—</span> 次</dd>
-            <dt>访客数</dt>
-            <dd id="busuanzi_container_site_uv"><span id="busuanzi_value_site_uv">—</span> 人</dd>
+            <div class="site-info-pair">
+              <dt>访问量</dt>
+              <dd data-counter="site_pv" data-unit="次" data-state="error" role="status">暂不可用</dd>
+            </div>
+            <div class="site-info-pair">
+              <dt>访客数</dt>
+              <dd data-counter="site_uv" data-unit="人" data-state="error" role="status">暂不可用</dd>
+            </div>
           </>
         )}
       </dl>

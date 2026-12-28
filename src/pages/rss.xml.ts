@@ -1,5 +1,6 @@
 import type { APIContext } from 'astro';
 import rss from '@astrojs/rss';
+import { demoText } from '../../scripts/demos.mjs';
 import { getCollection } from 'astro:content';
 import { SITE } from '../config';
 import { isPublic, postHref, normalizeCats } from '../utils/posts';
@@ -19,7 +20,7 @@ export async function GET(context: APIContext) {
       link: postHref(post.data.abbrlink || post.id),
       categories: normalizeCats(post.data.categories),
       author: SITE.social.email || undefined,
-      content: post.body || '',  // raw Markdown body as fallback
+      content: demoText(post.body ?? ''),
     };
   }).filter(item => item.title && item.description);
 

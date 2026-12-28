@@ -63,7 +63,11 @@ const months = Array.from({ length: 12 }, (_, index) => index + 1);
       <div class="collections-timeline" id="archive-results">
         {years.map(({ year, entries }) => (
           <section class="collections-year" id={`year-${year}`} data-year-section={year}>
-            <header><h2>{year}</h2><span>{entries.length} 篇文章</span></header>
+            <header>
+              <h2>{year}</h2>
+              <a class="collections-review-link" href={`/archives/${year}/`} aria-label={`查看 ${year} 年度回顾`}>年度回顾 →</a>
+              <span>{entries.length} 篇文章</span>
+            </header>
             <ol>
               {entries.map(entry => (
                 <li class="collections-entry" data-archive-entry data-search={entry.search}

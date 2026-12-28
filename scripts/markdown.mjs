@@ -1,6 +1,7 @@
 import { h } from 'hastscript';
 import { findAndReplace } from 'mdast-util-find-and-replace';
 import { visit } from 'unist-util-visit';
+import { demoFence } from './demos.mjs';
 
 const text = (value) => ({ type: 'text', value });
 
@@ -132,6 +133,22 @@ function trimAutolink(link, index, parent) {
 export function remarkInkwell() {
   return (tree, file) => {
     const source = file.toString();
+    visit(tree, 'code', (node, index, parent) => {
+      if (node.lang !== 'inkwell-demo') return;
+      const { src, title, alt } = demoFence(node.value);
+      parent.children[index] = {
+        type: 'interactiveDemo',
+        data: {
+          hName: 'figure',
+          hProperties: { className: ['inkwell-demo'], dataInkwellDemo: src, dataDemoTitle: title },
+        },
+        children: [{
+          type: 'demoCaption',
+          data: { hName: 'figcaption' },
+          children: [text([title, alt].filter(Boolean).join(' · '))],
+        }],
+      };
+    });
     visit(tree, ['paragraph', 'heading', 'tableCell'], node => repairQuotedBold(node, source));
     visit(tree, ['root', 'blockquote', 'listItem'], foldBlocks);
     visit(tree, 'blockquote', callout);

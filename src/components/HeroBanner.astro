@@ -1,29 +1,52 @@
 ---
 import { SITE } from '../config';
 import { imageUrl, imageSet } from '../utils/reader';
+import { DEFAULT_LANDSCAPE, landscapeGallery } from '../utils/landscapes';
 import Icon from './Icon.astro';
 
-const first = SITE.heroImage;
-const second = SITE.alternateHeroImage;
-const canSwitch = second && second !== first;
+const first = SITE.heroImage || DEFAULT_LANDSCAPE;
+const images = landscapeGallery(first, SITE.alternateHeroImage);
+const initial = images.find(image => image.id === first)!;
 ---
-<section class="banner" data-scene="lake">
-  <div class="scene lake">
-    <img fetchpriority="high" src={imageUrl(first, 1680)}
-      srcset={imageSet(first, [660, 960, 1200, 1680, 1920])} sizes="100vw" alt="" />
+<section class="banner" data-default-scene={first} data-scene={first}>
+  <div class="scene is-active">
+    <picture>
+      <source media="(max-width: 700px)" srcset={initial.mobile} />
+      <img fetchpriority="high" src={imageUrl(first, 1680) || first}
+        srcset={imageSet(first, [660, 960, 1200, 1680, 1920])} sizes="100vw" alt="" />
+    </picture>
   </div>
-  {canSwitch && (
-    <div class="scene hills">
-      <img data-src={imageUrl(second, 1920)} data-small={imageUrl(second, 960)} alt="" />
-    </div>
-  )}
+  <div class="scene"><img alt="" /></div>
   <div class="wrap banner-content">
     <div class="mast"><h1>{SITE.title}</h1><p>{SITE.description}</p></div>
     <a class="scroll-cue" href="#articles" aria-label="浏览文章"><Icon name="down" /></a>
-    {canSwitch && (
-      <button type="button" id="scene-switch" aria-label="切换横幅背景" title="切换横幅背景">
-        <Icon name="image" /><span>切换背景</span>
-      </button>
-    )}
+    <button type="button" id="scene-switch" aria-label="切换横幅背景" title="切换横幅背景"
+      aria-haspopup="dialog" aria-controls="landscape-picker" aria-expanded="false" hidden>
+      <Icon name="image" /><span>切换背景</span>
+    </button>
   </div>
 </section>
+<dialog id="landscape-picker" class="landscape-picker" aria-labelledby="landscape-title"
+  aria-describedby="landscape-status">
+  <header class="landscape-heading">
+    <div><h2 id="landscape-title">选择背景</h2><p>把喜欢的风景留在首页</p></div>
+    <button type="button" class="landscape-close icon-btn" aria-label="关闭背景图库" autofocus>
+      <Icon name="x" />
+    </button>
+  </header>
+  <div class="landscape-grid" role="group" aria-label="背景图库">
+    {images.map(image => (
+      <button type="button" class="landscape-tile" data-landscape={image.id}
+        data-src={image.src} data-small={image.mobile} data-srcset={image.srcset}
+        aria-label={`选择背景 ${image.label}`} aria-pressed={image.id === first}>
+        <img data-src={image.thumbnail} loading="lazy" decoding="async" width="240" height="150" alt="" />
+        <span class="landscape-label">{image.label}</span>
+        <span class="landscape-check" aria-hidden="true">✓</span>
+      </button>
+    ))}
+  </div>
+  <footer class="landscape-footer">
+    <p id="landscape-status" role="status" aria-live="polite" aria-atomic="true">选择后自动记住，下次打开仍可使用。</p>
+    <button type="button" class="landscape-reset">恢复默认</button>
+  </footer>
+</dialog>

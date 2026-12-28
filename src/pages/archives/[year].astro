@@ -1,0 +1,102 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getArchive } from '../../utils/collections';
+import { groupHref, tagTitle } from '../../utils/listing';
+
+export const getStaticPaths = (async () => {
+  const { years } = await getArchive();
+  // Empty years have no generated page. Unknown years use the site's existing 404.
+  return years.map(review => ({
+    params: { year: review.year },
+    props: { review, years: years.map(({ year }) => year) },
+  }));
+}) satisfies GetStaticPaths;
+
+type Archive = Awaited<ReturnType<typeof getArchive>>;
+interface Props {
+  review: Archive['years'][number];
+  years: string[];
+}
+const { review, years } = Astro.props;
+const { year, entries, months, minutes, activeMonths, topics } = review;
+const peak = Math.max(1, ...months);
+const active = months.map((count, index) => ({ count, month: index + 1 }))
+  .filter(({ count }) => count > 0).reverse();
+const monthId = (month: number) => `month-${String(month).padStart(2, '0')}`;
+---
+
+<BaseLayout kind="collections" title={`${year} 年度回顾`}
+  description={`${year} 年发表 ${entries.length} 篇文章，覆盖 ${activeMonths} 个月，预计阅读 ${minutes} 分钟。`}>
+  <div class="wrap collections-page year-review">
+    <a class="year-review-back" href={`/archives/#year-${year}`}>← 文章归档</a>
+    <header class="collections-heading">
+      <div><h1>{year} 年度回顾</h1></div>
+      <dl>
+        <div><dt>文章</dt><dd>{entries.length}<small>篇</small></dd></div>
+        <div><dt>活跃月份</dt><dd>{activeMonths}<small>个月</small></dd></div>
+        <div><dt>预计阅读</dt><dd>{minutes}<small>分钟</small></dd></div>
+      </dl>
+    </header>
+    <nav class="year-review-years" aria-label="切换年度回顾">
+      {years.map(value => (
+        <a href={`/archives/${value}/`} aria-current={value === year ? 'page' : undefined}>{value}</a>
+      ))}
+    </nav>
+    <section class="year-review-distribution" aria-labelledby="distribution-title">
+      <h2 id="distribution-title">发表足迹</h2>
+      <ol class="year-review-chart" aria-label={`${year} 年各月发表文章数`}>
+        {months.map((count, index) => {
+          const month = index + 1;
+          const label = `${month} 月，${count} 篇文章`;
+          const content = <>
+            <b aria-hidden="true">{count}</b>
+            <span class="year-review-bar" style={`--month-strength:${count / peak}`} aria-hidden="true"></span>
+            <span aria-hidden="true">{month} 月</span>
+          </>;
+          return <li>
+            {count > 0 ? (
+              <a href={`#${monthId(month)}`} aria-label={`${label}，查看文章`}>{content}</a>
+            ) : (
+              <span class="year-review-inactive" role="img" aria-label={label}>{content}</span>
+            )}
+          </li>;
+        })}
+      </ol>
+    </section>
+    <section class="year-review-topics" aria-labelledby="topics-title">
+      <h2 id="topics-title">最常写的主题</h2>
+      {topics.length > 0 ? (
+        <ul>
+          {topics.slice(0, 5).map(topic => (
+            <li><a href={groupHref(topic.kind, topic.name)}>
+              <span>{tagTitle(topic.name)}</span><span>{topic.count} 篇</span>
+            </a></li>
+          ))}
+        </ul>
+      ) : <p>本年度文章尚未设置主题分类或标签。</p>}
+    </section>
+    <div class="collections-timeline year-review-months">
+      {active.map(({ month, count }) => (
+        <section class="collections-year" id={monthId(month)} aria-labelledby={`heading-${month}`} tabindex="-1">
+          <header><h2 id={`heading-${month}`}>{month} 月</h2><span>{count} 篇文章</span></header>
+          <ol>
+            {entries.filter(entry => Number(entry.date.slice(5, 7)) === month).map(entry => (
+              <li class="collections-entry">
+                <time datetime={entry.date}><b>{entry.date.slice(5).replace('-', '.')}</b></time>
+                <span class="collections-dot" aria-hidden="true"></span>
+                <div>
+                  <h3><a href={entry.href}>{entry.title}</a></h3>
+                  <div class="collections-entry-meta">
+                    {entry.category && <a class="collections-entry-kind" href={groupHref('categories', entry.category)}>{entry.category}</a>}
+                    <span>{entry.minutes} 分钟阅读</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

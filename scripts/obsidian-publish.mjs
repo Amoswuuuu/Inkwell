@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { markdownFiles, publicPost, readSiteConfig, resolvePostsDir } from './post-source.mjs';
+import { localDemos, readDemoFile } from './demos.mjs';
 
 function contains(directory, file) {
   const relative = path.relative(directory, file);
@@ -88,30 +89,50 @@ function importNotes() {
   if (stat.isFile() && contains(posts, source)) base = posts;
   const files = stat.isDirectory() ? markdownFiles(source, { obsidian: true }) : [source];
   const planned = [];
+  const destinations = new Map();
   const conflicts = [];
   let deleted;
   let unchanged = 0;
-  for (const file of files) {
-    const bytes = fs.readFileSync(file);
-    if (!publicPost(bytes.toString('utf8'), { obsidian: true })) continue;
-
-    const relative = path.relative(base, file);
+  function plan(file, relative, bytes, demo) {
+    const key = pathKey(path.join(posts, relative));
+    const previous = destinations.get(key);
+    if (previous) {
+      if (!previous.bytes.equals(bytes)) conflicts.push(relative);
+      return;
+    }
+    const item = { file, relative, bytes, demo };
+    destinations.set(key, item);
     deleted ??= deletedPaths(posts);
     const action = checkDestination(posts, relative, bytes, deleted);
     if (action === 'conflict') conflicts.push(relative);
     if (action === 'unchanged') unchanged++;
-    if (action === 'create') planned.push({ file, relative, bytes });
+    if (action === 'create') planned.push(item);
+  }
+
+  for (const file of files) {
+    const bytes = fs.readFileSync(file);
+    const post = publicPost(bytes.toString('utf8'), { obsidian: true });
+    if (!post) continue;
+
+    // Resolve attachments only after the note has explicitly opted into publication.
+    // Queue every dependency before its Markdown, retaining note-relative paths.
+    for (const src of localDemos(post.body)) {
+      const attachment = readDemoFile(file, src);
+      plan(attachment.file, path.relative(base, attachment.file), attachment.bytes, { note: file, src });
+    }
+    plan(file, path.relative(base, file), bytes);
   }
 
   if (conflicts.length) {
     throw new Error('Import conflicts. Resolve existing files or local deletions first:\n' + conflicts.sort().join('\n'));
   }
-  for (const { file, relative, bytes } of planned) {
+  for (const { file, relative, bytes, demo } of planned) {
     if (values['dry-run']) {
       console.log('Would copy: ' + relative);
       continue;
     }
-    if (!bytes.equals(fs.readFileSync(file))) throw new Error('Source changed during import. Run again.');
+    const current = demo ? readDemoFile(demo.note, demo.src).bytes : fs.readFileSync(file);
+    if (!bytes.equals(current)) throw new Error('Source changed during import. Run again.');
     createPost(path.join(posts, relative), bytes);
     console.log('Copied: ' + relative);
   }

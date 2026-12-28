@@ -1,15 +1,79 @@
-# ✒️ Inkwell 2.0.0
+# ✒️ Inkwell 2.1.0
 
 [English](./README.md) | **中文文档** · [更新记录](./CHANGELOG.zh-CN.md) · [从 1.x 升级](#从-1x-升级)
 
 **人可读，机可解。**
 
-Inkwell 2.0.0 是基于 Astro 6 的 Markdown、MDX 博客主题。读者可以从搜索结果直达章节，也可以从首页接着读。工具可以通过静态索引读取同一批公开文章。
+Inkwell 2.1.0 是基于 Astro 6 的 Markdown、MDX 博客主题。读者可以从搜索结果直达章节，也可以从首页接着读。工具可以通过静态索引读取同一批公开文章。
 
 <p align="center">
   <img src="docs/screenshots/home_light.png" width="49%" alt="Inkwell 浅色主页" />
   <img src="docs/screenshots/home_dark.png" width="49%" alt="Inkwell 深色主页" />
 </p>
+
+---
+
+## 2.1.0 功能与迁移
+
+- 首页默认背景为 `/landscapes/043.webp`。选图器内置５６张本地图片，从 `/landscapes/001.webp` 到 `/landscapes/056.webp`，并纳入站点自定义的 `site.heroImage`、`site.alternateHeroImage`。浏览器允许本地存储时会记住选择。“恢复默认”回到站点配置的主背景，随附配置为０４３号图。
+- 侧栏先显示１２个标签，其余标签可原位展开，也可点“全部”进入 `/tags/`。构建按公开文章实际包含的年份自动生成 `/archives/年份/`。
+- 浏览器、Apple 和 PWA 图标统一为原蓝色墨滴，与导航和 Feed 图形一致。迁移时保留自定义 `public/logo.svg`、`public/logo.png`，并检查自定义 favicon 文件。图标与 manifest URL 带版本参数刷新发布缓存键，已安装应用的图标更新可能需要等待客户端刷新。
+- 开源配置默认 `siteInfo.showBusuanzi: false`。启用后显示“读取中…”、实际计数或失败时的“暂不可用”。`siteInfo.statStyle: block` 使用卡片，`text` 使用文字行。计数依赖外部不蒜子服务。
+- `/lab/` 提供光的偏振演示，三维视图在第一次点击三维按钮时，才按需加载本地打包的 Three.js r180。
+
+将下列字段合入现有 `config.yml` 对应分区，其余配置继续保留。
+
+```yaml
+site:
+  heroImage: /landscapes/043.webp
+  alternateHeroImage: /landscapes/006.webp
+siteInfo:
+  showBusuanzi: false
+  statStyle: block
+```
+
+### 在文章中嵌入 HTML 交互演示
+
+１．在文章旁放置单个自包含的 UTF-8 HTML 文件。例如文章为 `posts/my-article.md`，演示文件为 `posts/polarization/index.html`。Markdown 和 MDX 均支持此扩展。可先将 `src/demos/polarization/index.html` 复制到上述相邻位置，再修改副本中的实验内容。
+
+２．将下例内部的三反引号围栏复制到正文。语言标识须为 `inkwell-demo`，围栏内填写 YAML。`src` 相对文章文件解析，`title` 填演示名称，`alt` 说明操作方式和应观察到的结果。
+
+````markdown
+```inkwell-demo
+src: ./polarization/index.html
+title: 光的偏振
+alt: 将相位差从 0° 调到 90°，观察电场端点的轨迹由直线变成圆。
+```
+````
+
+直接使用内置演示时，改用下例，无需复制相邻 HTML 文件。
+
+````markdown
+```inkwell-demo
+src: inkwell:polarization
+title: 光的偏振
+alt: 调整偏振参数，并按需打开三维视图观察。
+```
+````
+
+本版要求 CSS、JavaScript 内联，图片使用 data URL。iframe 严格隔离，仅授予 `allow-scripts`，禁止外部网络请求。需要三维时，可在 HTML 内调用随附的本地 Three.js 桥接接口。
+
+```html
+<script type="module">
+  const THREE = await window.inkwell.three();
+  // 在这里创建渲染器和场景，也可将调用放进三维按钮的点击处理函数。
+</script>
+```
+
+要实现点击后才加载，请在三维控件首次触发时调用 `window.inkwell.three()`。WebGL 不可用或三维加载失败时，由作品自行实现降级，参考 `src/demos/polarization/index.html`。普通 `html`、`js` 围栏继续展示代码。本手册用四个反引号包裹示例中的三反引号，防止教程本身触发演示。
+
+Obsidian 导入只复制明确公开文章中、由 `inkwell-demo` 明确引用的这类 HTML 文件。文章须设置 `published: true`，且 `draft`、`private` 缺省或为 false。其他普通附件另行复制，目标文件冲突沿用已有保护逻辑。先按下文 `publish:obsidian --dry-run` 流程检查复制计划。
+
+RSS 将演示围栏转换为标题与说明图注。可执行 HTML 保存在独立静态 JSON 中，仅供沙箱读取。文章 API 的 `body` 保留原 Markdown 或 MDX，包括演示围栏。
+
+### 从 2.0 升级
+
+先保留配置、公开文章与自定义品牌文件，再合入２．１．０改动。更新现有安装时同步复制随附的 `public/landscapes/`，沿用自定义横幅路径，并自行选择是否开启不蒜子。集成预览时检查选图与恢复默认、标签展开、已有年份的归档、图标和交互演示。原文章链接与内容继续沿用。从１．ｘ升级时继续执行下文原有迁移步骤。
 
 ---
 
@@ -45,7 +109,7 @@ Inkwell 2.0.0 是基于 Astro 6 的 Markdown、MDX 博客主题。读者可以�
 | `/chapters.json` | 文章数组，每篇的 `sections` 包含章节 `id`、`title` 和 `text`。 |
 | `/api/search.json` | 构建时生成的最新文章快照，最多十篇。静态托管下，改变 `q`、`category`、`tag`、`limit` 参数仍会读到同一份文件。 |
 | `/api/status.json` | 构建时的统计和主题版本 `themeVersion`。文章 API 单独使用 `1.0` 版数据格式。 |
-| `/feed.json` 和 `/rss.xml` | JSON Feed 提供元数据、摘要和链接，RSS 含文章原文。 |
+| `/feed.json` 和 `/rss.xml` | JSON Feed 提供元数据、摘要和链接，RSS 含文章正文，交互演示转换为说明图注。 |
 
 ---
 
@@ -74,7 +138,7 @@ Inkwell 2.0.0 是基于 Astro 6 的 Markdown、MDX 博客主题。读者可以�
 
 ## 🚀 快速开始
 
-在 [Inkwell 源码仓库](https://github.com/Amoswuuuu/Inkwell) 的本地副本中，确认 `package.json` 的版本为 `2.0.0`，再从项目根目录运行以下命令。
+在 [Inkwell 源码仓库](https://github.com/Amoswuuuu/Inkwell) 的本地副本中，确认 `package.json` 的版本为 `2.1.0`，再从项目根目录运行以下命令。
 
 ```bash
 npm ci
@@ -88,7 +152,7 @@ npm run dev
 ```bash
 npm test
 npm run check
-npm run build -- --skip-ai --skip-webhook
+node scripts/inkwell.mjs generate --skip-ai --skip-webhook
 npm run preview
 ```
 
@@ -170,7 +234,7 @@ Inkwell/
 
 请在随附的 `config.yml` 里修改对应项。下方仅摘录常用字段，许可预设、日期格式等其余必填项请保留。
 
-`site.heroImage` 指定主横幅。可选的 `site.alternateHeroImage` 填入另一张图片后才显示切换按钮。省略、留空或填入同一张图片时只显示主横幅。
+`site.heroImage` 指定默认主横幅。选图器包含全部５６张本地风景图及不同于内置图片的自定义 `site.heroImage`、`site.alternateHeroImage`。读者可保存选择，也可恢复站点默认背景。
 
 ```yaml
 site:
@@ -382,7 +446,7 @@ npm run publish:obsidian -- "notes"
 
 ## 🌍 部署
 
-构建产物位于 `dist/`。将 `site.url` 设为实际站点地址，把 `dist/` 内的文件放在域名根路径。使用托管平台构建时，可将构建命令设为 `npm run build -- --skip-ai --skip-webhook`，输出目录设为 `dist`。构建环境须能读取公开文章和资源。
+构建产物位于 `dist/`。将 `site.url` 设为实际站点地址，把 `dist/` 内的文件放在域名根路径。使用托管平台构建时，可将构建命令设为 `node scripts/inkwell.mjs generate --skip-ai --skip-webhook`，输出目录设为 `dist`。构建环境须能读取公开文章和资源。
 
 ### GitHub Pages
 

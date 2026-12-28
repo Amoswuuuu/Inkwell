@@ -1,15 +1,78 @@
-# ✒️ Inkwell 2.0.0
+# ✒️ Inkwell 2.1.0
 
 [**中文文档**](./README.zh-CN.md) | English · [Changelog](./CHANGELOG.md) · [Upgrading from 1.x](#upgrading-from-1x)
 
 **Readable by humans. Resolvable by machines.**
 
-Inkwell 2.0.0 is an Astro 6 theme for Markdown and MDX blogs. Readers can jump to a matching section or resume a long post. Tools can read the same public posts as structured data.
+Inkwell 2.1.0 is an Astro 6 theme for Markdown and MDX blogs. Readers can jump to a matching section or resume a long post. Tools can read the same public posts as structured data.
 
 <p align="center">
   <img src="docs/screenshots/home_light.png" width="49%" alt="Inkwell Light Homepage" />
   <img src="docs/screenshots/home_dark.png" width="49%" alt="Inkwell Dark Homepage" />
 </p>
+
+---
+
+## What changes in 2.1.0
+
+- The homepage starts with `/landscapes/043.webp`. The background picker includes 56 local images, `/landscapes/001.webp` through `/landscapes/056.webp`, plus custom `site.heroImage` and `site.alternateHeroImage` entries. The browser remembers the selection when local storage is available. **Restore default** returns to the site's configured main image, with 043 as the bundled default.
+- The sidebar initially shows 12 tags. Expand the remaining tags in place or follow **All** to `/tags/`. Builds generate `/archives/{year}/` from the years represented by public articles.
+- Browser, Apple and PWA icons use the original blue ink drop, matching navigation and Feed branding. Keep your custom `public/logo.svg` and `public/logo.png` when migrating, and review custom favicon files too. Versioned icon and manifest URLs refresh release cache keys; installed applications may need time to refresh their icons.
+- The open-source configuration defaults to `siteInfo.showBusuanzi: false`. Enable it to show **loading → measured count**, or **temporarily unavailable** on failure. `siteInfo.statStyle: block` displays cards; `text` displays text rows. Counts depend on the external Busuanzi service.
+- `/lab/` contains the light polarization demonstration. Its 3D view loads the locally bundled Three.js r180 only on the first 3D click.
+
+Merge these keys into the existing sections of `config.yml`; keep your other settings.
+
+```yaml
+site:
+  heroImage: /landscapes/043.webp
+  alternateHeroImage: /landscapes/006.webp
+siteInfo:
+  showBusuanzi: false
+  statStyle: block
+```
+
+### Embed an interactive HTML demonstration
+
+1. Save one self-contained UTF-8 HTML file beside your article, for example `posts/my-article.md` and `posts/polarization/index.html`. Markdown and MDX both support this extension. To start with a working experiment, copy `src/demos/polarization/index.html` to that adjacent `polarization/index.html` and edit the copy.
+2. Copy the inner three-backtick block below into the article body. Its language must be `inkwell-demo`; the content is YAML. `src` is relative to the article file. Provide a short `title` and an `alt` description that explains the experiment and its result.
+
+````markdown
+```inkwell-demo
+src: ./polarization/index.html
+title: Light polarization
+alt: Change the phase difference from 0° to 90° and watch a line become a circle.
+```
+````
+
+To embed the bundled experiment directly, use this block instead. No adjacent HTML copy is needed.
+
+````markdown
+```inkwell-demo
+src: inkwell:polarization
+title: Light polarization
+alt: Compare the polarization controls and open the optional 3D view.
+```
+````
+
+Keep CSS and JavaScript inline and encode images as data URLs. The iframe sandbox grants only `allow-scripts`; external network requests are blocked. Use the supplied local Three.js bridge inside your HTML when 3D is needed.
+
+```html
+<script type="module">
+  const THREE = await window.inkwell.three();
+  // Create your renderer and scene here, or call this inside a 3D button handler.
+</script>
+```
+
+For click-to-load behavior, call `window.inkwell.three()` from your 3D control's first activation. Implement a fallback in your own work if WebGL or 3D loading fails; see `src/demos/polarization/index.html`. Ordinary `html` and `js` fences continue to display code. In this manual, four outer backticks protect the example fences from being executed as demonstrations.
+
+Obsidian import copies these HTML files only when explicitly referenced by an `inkwell-demo` block in an explicitly public article (`published: true`, with `draft` and `private` absent or false). Copy other ordinary attachments separately. Existing destination conflict protections still apply. Start with the existing `publish:obsidian --dry-run` workflow and review the copy plan.
+
+RSS replaces a demonstration block with its title and descriptive caption. Executable HTML stays in a separate static JSON resource for the sandbox reader. The article API retains the original Markdown or MDX body, including the fence.
+
+### Upgrade from 2.0
+
+Preserve your configuration, public content and custom brand assets, then merge the 2.1.0 changes. Copy the bundled `public/landscapes/` directory when updating an existing installation. Keep custom hero image paths and choose whether to enable Busuanzi. Check the background picker and reset action, tag expansion, an existing year's archive, icons and a demonstration in the integrated preview. Existing article URLs and content remain usable. Continue to use the 1.x migration procedure below when upgrading from 1.x.
 
 ---
 
@@ -45,7 +108,7 @@ Article pages include JSON-LD of type `Article`. Start with `/llms.txt` for an o
 | `/chapters.json` | Array of posts, each with `sections` containing `id`, `title` and `text`. |
 | `/api/search.json` | Snapshot of up to ten recent posts. A static host serves the same file for all values of `q`, `category`, `tag` and `limit`. |
 | `/api/status.json` | Build-time statistics and `themeVersion`. The posts API has its own schema version, `1.0`. |
-| `/feed.json` and `/rss.xml` | JSON Feed contains metadata, summaries and links. RSS includes the raw post body. |
+| `/feed.json` and `/rss.xml` | JSON Feed contains metadata, summaries and links. RSS includes the post body with interactive demonstrations replaced by captions. |
 
 ---
 
@@ -74,7 +137,7 @@ Article pages include JSON-LD of type `Article`. Start with `/llms.txt` for an o
 
 ## 🚀 Quick Start
 
-Use a local copy of [Inkwell](https://github.com/Amoswuuuu/Inkwell) with version `2.0.0` in `package.json`. Run these commands in the project root.
+Use a local copy of [Inkwell](https://github.com/Amoswuuuu/Inkwell) with version `2.1.0` in `package.json`. Run these commands in the project root.
 
 ```bash
 npm ci
@@ -88,7 +151,7 @@ Stop the development server before previewing on the same port. Use the followin
 ```bash
 npm test
 npm run check
-npm run build -- --skip-ai --skip-webhook
+node scripts/inkwell.mjs generate --skip-ai --skip-webhook
 npm run preview
 ```
 
@@ -96,7 +159,7 @@ npm run preview
 
 ## Upgrading from 1.x
 
-1. Keep a copy of the 1.x site, including `config.yml`, posts, pages and assets. Start in a separate 2.0 checkout. Merge your site URL, author, navigation, footer, license presets and post settings into the supplied configuration. Review third-party settings before carrying them over.
+1. Keep a copy of the 1.x site, including `config.yml`, posts, pages and assets. Start in a separate 2.1.0 checkout. Merge your site URL, author, navigation, footer, license presets and post settings into the supplied configuration. Review third-party settings before carrying them over.
 2. Copy only public posts and their assets. Preserve filenames, subdirectories, dates, `abbrlink` values and original tag names. Existing site posts may omit `published`. Import Obsidian notes from a separate vault using the opt-in workflow below.
 3. Keep the original sections and standalone pages at `/`, `/archives/`, `/categories/`, `/tags/`, `/friends/` and `/about/`. Merge your About and Friends pages separately. Friends uses a `## Group` heading followed by lines in the form `- Name | Avatar | URL | Description`.
 4. Set `site.postsPerPage` to the new default. If 1.x showed 20 posts per page and 2.0 shows 10, set `site.legacyPageSize: 20`. Then `/page/2/` starts at post 21 for the same sorted list. Without this key, both sizes use `postsPerPage`. The build emits `/page/N/` from page 2 through the last populated page. With JavaScript enabled, the example opens as `/?page=2&size=20#latest`.
@@ -170,7 +233,7 @@ Inkwell/
 
 Edit the matching keys in the supplied `config.yml`. The example below is an excerpt. Keep the other required sections, including license presets and date formats.
 
-`site.heroImage` supplies the main banner. Set `site.alternateHeroImage` to a different image to show the switch. Omit it, leave it empty or repeat the first image to show just one banner.
+`site.heroImage` supplies the default banner. The picker includes all 56 local landscapes and any distinct custom `site.heroImage` / `site.alternateHeroImage` entries. Readers can save a selection or restore the configured default.
 
 ```yaml
 site:
@@ -382,7 +445,7 @@ Dates and flags come from the source. Manage public attachments separately and r
 
 ## 🌍 Deployment
 
-The build writes a static site to `dist/`. Set `site.url` to your public origin and serve the contents of `dist/` at its root. For a hosted build, use `npm run build -- --skip-ai --skip-webhook` and configure `dist` as the output directory. The build environment must have the public posts and assets.
+The build writes a static site to `dist/`. Set `site.url` to your public origin and serve the contents of `dist/` at its root. For a hosted build, use `node scripts/inkwell.mjs generate --skip-ai --skip-webhook` and configure `dist` as the output directory. The build environment must have the public posts and assets.
 
 ### GitHub Pages
 

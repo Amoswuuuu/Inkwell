@@ -28,7 +28,7 @@ function fixture(t) {
     return file;
   }
 
-  for (const name of [importer, cli, ai, lint, 'post-source.mjs']) {
+  for (const name of [importer, cli, ai, lint, 'post-source.mjs', 'demos.mjs']) {
     put('scripts/' + name, fs.readFileSync(path.join(import.meta.dirname, name)));
   }
   put('config.yml', 'content:\n  postsDir: configured\nai:\n  enabled: true\nwebhook:\n  enabled: true\n');
@@ -79,6 +79,185 @@ test('Obsidian requires an explicit boolean opt-in, preserves bytes and can run 
   assert.match(run(importer, ['notes'], target), /Copied: 0, unchanged: 1/);
   assert.match(run(importer, ['notes/CANARY-absent.md'], target), /Copied: 0/);
   assert.equal(exists('configured/series'), false);
+});
+
+function demoBlock(src) {
+  return '```inkwell-demo\nsrc: ' + JSON.stringify(src) + '\n```\n';
+}
+
+test('public HTML attachments precede Markdown, retain bytes and deduplicate repeated imports', t => {
+  const { root, put, read, exists, run } = fixture(t);
+  const target = path.join(root, 'selected posts');
+  const html = Buffer.from('\uFEFF<!doctype html>\r\n<title>Optics</title>\r\n<script>const n = 1;</script>\r\n');
+  const note = optIn + demoBlock('./demo/index.html') + demoBlock('./demo/index.html');
+  put('notes/series/a.md', note);
+  put('notes/series/b.mdx', optIn + demoBlock('./demo/index.html'));
+  put('notes/series/demo/index.html', html);
+  put('notes/series/demo/unreferenced.html', '<p>Unused</p>');
+  put('notes/series/demo/image.png', Buffer.from([0, 1, 2]));
+  const relative = path.join('series', 'demo', 'index.html');
+  const dry = run(importer, ['notes', '--dry-run'], target);
+  assert.match(dry, /Would copy: 3, unchanged: 0/);
+  assert.equal(exists('selected posts'), false);
+  const output = run(importer, ['notes'], target);
+  assert.match(output, /Copied: 3, unchanged: 0/);
+  assert.ok(output.indexOf('Copied: ' + relative) < output.indexOf('Copied: ' + path.join('series', 'a.md')));
+  assert.ok(output.indexOf('Copied: ' + relative) < output.indexOf('Copied: ' + path.join('series', 'b.mdx')));
+  assert.equal(output.split('Copied: ' + relative).length - 1, 1);
+  assert.deepEqual(fs.readFileSync(path.join(target, relative)), html);
+  assert.equal(read('selected posts/series/a.md'), note);
+  assert.equal(exists('selected posts/series/demo/unreferenced.html'), false);
+  assert.equal(exists('selected posts/series/demo/image.png'), false);
+  assert.match(run(importer, ['notes'], target), /Copied: 0, unchanged: 3/);
+  assert.match(run(importer, ['notes/series/a.md'], path.join(root, 'single')), /Copied: 2/);
+  assert.deepEqual(fs.readFileSync(path.join(root, 'single/demo/index.html')), html);
+});
+
+test('nonpublic notes never parse demo directives or read their HTML attachments', t => {
+  const { put, exists, run } = fixture(t);
+  for (const [name, header] of [
+    ['hidden', 'published: false'], ['private', 'published: true\nprivate: true'],
+    ['draft', 'published: true\ndraft: true'], ['absent', 'title: Hidden'],
+  ]) {
+    put(`notes/${name}.md`, `---\n${header}\n---\n` + demoBlock('./CANARY/index.html'));
+  }
+  put('notes/invalid.md', confidential + demoBlock('../CANARY.html'));
+  put('scripts/no-html-read.mjs', [
+    "import fs from 'node:fs';",
+    'const read = fs.readFileSync;',
+    'fs.readFileSync = (file, ...args) => {',
+    "  if (String(file).endsWith('.html')) throw new Error('CANARY attachment was read');",
+    '  return read(file, ...args);',
+    '};',
+    "await import('./obsidian-publish.mjs');",
+  ].join('\n'));
+  assert.match(run('no-html-read.mjs', ['notes']), /Copied: 0, unchanged: 0/);
+  assert.equal(exists('configured/CANARY'), false);
+});
+
+test('built-in demos, ordinary code and enclosing directive examples do not opt HTML in', t => {
+  const { put, exists, run, read } = fixture(t);
+  const note = optIn + demoBlock('inkwell:polarization') +
+    '```yaml\nsrc: ./missing.html\n```\n' +
+    '````markdown\n' + demoBlock('./missing.html') + '````\n' +
+    'Inline `inkwell-demo src: ./missing.html`\n';
+  put('notes/example.md', note);
+  assert.match(run(importer, ['notes']), /Copied: 1/);
+  assert.equal(read('configured/example.md'), note);
+  assert.equal(exists('configured/missing.html'), false);
+});
+
+test('demo paths reject escapes, ambiguous paths and missing or invalid attachments before any copy', t => {
+  const { put, exists, run } = fixture(t);
+  put('notes/a.md', optIn);
+  put('notes/demo/empty.html', '');
+  put('notes/demo/binary.html', Buffer.from([0, 1, 2]));
+  put('notes/demo/invalid-utf8.html', Buffer.from([0xc3, 0x28]));
+  for (const src of [
+    '../outside.html', './demo/../outside.html', '/outside.html', 'C:/outside.html',
+    './demo\\index.html', './demo/.hidden.html', './demo/index.html?x=1',
+    './demo/%2e%2e/index.html', './demo/index.html:stream', './demo/CON.html',
+    './missing.html', './demo/empty.html', './demo/binary.html', './demo/invalid-utf8.html',
+  ]) {
+    put('notes/z.md', optIn + demoBlock(src));
+    for (const args of [['notes', '--dry-run'], ['notes']]) {
+      run(importer, args, undefined, 1);
+      assert.equal(exists('configured/a.md'), false);
+      assert.equal(exists('configured/z.md'), false);
+      assert.equal(exists('configured/demo'), false);
+    }
+  }
+});
+
+test('HTML conflicts stop all writes and matching HTML is reused without overwriting', t => {
+  const { put, exists, read, run } = fixture(t);
+  put('notes/a.md', optIn);
+  put('notes/z.md', optIn + demoBlock('./demo/index.html'));
+  put('notes/demo/index.html', '<p>Source</p>');
+  put('configured/demo/index.html', '<p>Local edit</p>');
+  for (const args of [['notes', '--dry-run'], ['notes']]) {
+    assert.match(run(importer, args, undefined, 1), /Import conflicts/);
+    assert.equal(read('configured/demo/index.html'), '<p>Local edit</p>');
+    assert.equal(exists('configured/a.md'), false);
+    assert.equal(exists('configured/z.md'), false);
+  }
+  put('configured/demo/index.html', '<p>Source</p>');
+  assert.match(run(importer, ['notes']), /Copied: 2, unchanged: 1/);
+  put('notes/demo/index.html', '<p>Updated source</p>');
+  run(importer, ['notes'], undefined, 1);
+  assert.equal(read('configured/demo/index.html'), '<p>Source</p>');
+});
+
+test('source and destination directory links cannot redirect HTML attachment imports', t => {
+  const { root, put, exists, run } = fixture(t);
+  put('notes/moon.md', optIn + demoBlock('./demo/index.html'));
+  put('outside/index.html', '<p>Outside</p>');
+  fs.symlinkSync(path.join(root, 'outside'), path.join(root, 'notes/demo'), 'junction');
+  run(importer, ['notes'], undefined, 1);
+  assert.equal(exists('configured/moon.md'), false);
+  fs.unlinkSync(path.join(root, 'notes/demo'));
+  put('notes/demo/index.html', '<p>Source</p>');
+  fs.symlinkSync(path.join(root, 'outside'), path.join(root, 'configured/demo'), 'junction');
+  run(importer, ['notes'], undefined, 1);
+  assert.equal(exists('configured/moon.md'), false);
+  assert.equal(fs.readFileSync(path.join(root, 'outside/index.html'), 'utf8'), '<p>Outside</p>');
+});
+
+test('staged and unstaged HTML deletions remain conflicts', t => {
+  const { root, put, exists, run } = fixture(t);
+  fs.mkdirSync(path.join(root, '.git'));
+  put('notes/moon.md', optIn + demoBlock('./demo/a.html') + demoBlock('./demo/b.html'));
+  put('notes/demo/a.html', '<p>A</p>');
+  put('notes/demo/b.html', '<p>B</p>');
+  put('scripts/html-deletions.mjs', [
+    "import child from 'node:child_process';",
+    "import { syncBuiltinESMExports } from 'node:module';",
+    "child.execFileSync = () => ' D configured/demo/a.html\\0D  configured/demo/b.html\\0';",
+    'syncBuiltinESMExports();',
+    "await import('./obsidian-publish.mjs');",
+  ].join('\n'));
+  assert.match(run('html-deletions.mjs', ['notes'], undefined, 1), /Import conflicts/);
+  assert.equal(exists('configured/moon.md'), false);
+  assert.equal(exists('configured/demo'), false);
+});
+
+test('a concurrent HTML creator wins and prevents the dependent Markdown from being copied', t => {
+  const { put, exists, read, run } = fixture(t);
+  put('notes/moon.md', optIn + demoBlock('./demo/index.html'));
+  put('notes/demo/index.html', '<p>Source</p>');
+  put('scripts/html-race.mjs', [
+    "import fs from 'node:fs';",
+    'const link = fs.linkSync;',
+    'fs.linkSync = (source, destination) => {',
+    "  if (destination.endsWith('.html')) fs.writeFileSync(destination, '<p>Concurrent</p>', { flag: 'wx' });",
+    '  return link(source, destination);',
+    '};',
+    "await import('./obsidian-publish.mjs');",
+  ].join('\n'));
+  run('html-race.mjs', ['notes'], undefined, 1);
+  assert.equal(read('configured/demo/index.html'), '<p>Concurrent</p>');
+  assert.equal(exists('configured/moon.md'), false);
+});
+
+test('an attachment changed after planning stops before its Markdown is written', t => {
+  const { put, exists, run } = fixture(t);
+  put('notes/moon.md', optIn + demoBlock('./demo/index.html'));
+  put('notes/demo/index.html', '<p>Source</p>');
+  put('scripts/html-source-change.mjs', [
+    "import fs from 'node:fs';",
+    "import { syncBuiltinESMExports } from 'node:module';",
+    'const read = fs.readFileSync;',
+    'let htmlReads = 0;',
+    'fs.readFileSync = (file, ...args) => {',
+    "  if (String(file).endsWith('.html') && ++htmlReads === 2) fs.writeFileSync(file, '<p>Changed</p>');",
+    '  return read(file, ...args);',
+    '};',
+    'syncBuiltinESMExports();',
+    "await import('./obsidian-publish.mjs');",
+  ].join('\n'));
+  assert.match(run('html-source-change.mjs', ['notes'], undefined, 1), /Source changed during import/);
+  assert.equal(exists('configured/demo/index.html'), false);
+  assert.equal(exists('configured/moon.md'), false);
 });
 
 test('conflicts stop the whole batch before copying, including in dry run', t => {

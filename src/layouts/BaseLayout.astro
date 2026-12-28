@@ -61,9 +61,10 @@ const useFontSubset = existsSync('public/ui/fonts/reader.css');
     <meta property="og:image" content={shareImage} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={SITE.title} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/logo.png" />
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48" href={`/favicon.ico?v=${version}`} />
+    <link rel="icon" type="image/svg+xml" href={`/logo.svg?v=${version}`} />
+    <link rel="apple-touch-icon" sizes="512x512" href={`/logo.png?v=${version}`} />
+    <link rel="manifest" href={`/manifest.json?v=${version}`} />
     <meta name="theme-color" content="#336fe4" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
