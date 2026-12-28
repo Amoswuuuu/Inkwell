@@ -17,7 +17,11 @@ for (const file of markdownFiles(directory)) {
 }
 
 const posts = defineCollection({
-  loader: glob({ pattern: allowed, base: pathToFileURL(directory) }),
+  // Astro's glob loader returns early on zero matches, retaining articles from the last build.
+  // An empty simple loader replaces the collection when the last public post is withdrawn.
+  loader: allowed.length
+    ? glob({ pattern: allowed, base: pathToFileURL(directory) })
+    : async () => [],
   schema: z.object({
     title: z.string(),
     subtitle: z.string().nullish().transform(v => v ?? undefined),

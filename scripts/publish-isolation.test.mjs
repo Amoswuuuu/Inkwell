@@ -169,6 +169,38 @@ test('site inputs retain unmarked legacy posts and exclude drafts and nonpublic 
   assert.equal(read('configured/other.md'), '#ConfiguredOnly');
 });
 
+test('a second Astro build removes the last withdrawn article from the cached collection', t => {
+  const { root, put, read } = fixture(t);
+  const config = path.resolve(import.meta.dirname, '../src/content.config.ts');
+  const astro = path.resolve(import.meta.dirname, '../node_modules/astro/bin/astro.mjs');
+  put('src/content.config.ts', fs.readFileSync(config));
+  put('src/content/pages/about.md', '---\ntitle: About\n---\n');
+  put('src/pages/posts.json.ts', [
+    "import { getCollection } from 'astro:content';",
+    'export async function GET() {',
+    "  const posts = await getCollection('posts');",
+    '  return Response.json(posts.map(post => post.id));',
+    '}',
+  ].join('\n'));
+
+  function build() {
+    const result = spawnSync(process.execPath, [astro, 'build'], {
+      cwd: root,
+      env: { ...process.env, INKWELL_POSTS_DIR: path.join(root, 'site'), ASTRO_TELEMETRY_DISABLED: '1' },
+      encoding: 'utf8',
+      timeout: 60000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    return JSON.parse(read('dist/posts.json'));
+  }
+
+  put('site/kite.md', legacy);
+  assert.deepEqual(build(), ['kite']);
+  put('site/kite.md', legacy.replace('title:', 'private: true\ntitle:'));
+  assert.deepEqual(build(), []);
+});
+
 test('generate and build pass the same absolute override to lint and local tool stand-ins', t => {
   const { root, put, read, run } = fixture(t);
   put('selected posts/kite.md', legacy);
