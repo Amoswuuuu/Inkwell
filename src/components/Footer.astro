@@ -15,7 +15,7 @@ if (footer.showHosted) poweredParts.push({ label: footer.hostedLabel, href: foot
 <footer class="footer">
   <div class="footer-inner">
     <p>
-      © {yearDisplay} <a href="/">{SITE.author.name}</a>
+      © <span data-copyright-range data-start-year={startYear} data-build-year={year}>{yearDisplay}</span> <a href="/">{SITE.author.name}</a>
       {poweredParts.length > 0 && (
         <>
           {' · '}
@@ -41,3 +41,15 @@ if (footer.showHosted) poweredParts.push({ label: footer.hostedLabel, href: foot
     )}
   </div>
 </footer>
+
+<script is:inline>
+  (function () {
+    var now = new Date().getFullYear();
+    document.querySelectorAll('[data-copyright-range]').forEach(function (el) {
+      var buildYear = Number(el.getAttribute('data-build-year')) || now;
+      var y = Math.max(buildYear, now);
+      var start = Number(el.getAttribute('data-start-year')) || y;
+      el.textContent = start < y ? start + '-' + y : String(y);
+    });
+  })();
+</script>
